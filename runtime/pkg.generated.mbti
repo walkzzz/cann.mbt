@@ -1,0 +1,40 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "walkzzz/cann/runtime"
+
+import {
+  "walkzzz/cann/core",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Cann[Api] {
+  api : Api
+  device_id : Int32
+  context : @core.ContextHandle
+  stream : @core.StreamHandle
+}
+pub fn[Api : @core.AclApi] Cann::close(Self[Api]) -> Unit raise @core.CannError
+pub fn[Api : @core.AclApi] Cann::open(Api, Int32) -> Self[Api] raise @core.CannError
+pub fn[Api : @core.AclApi] Cann::sync(Self[Api]) -> Unit raise @core.CannError
+
+pub struct Model[Api] {
+  api : Api
+  model_id : UInt32
+  desc : @core.ModelDescHandle
+  input_sizes : Array[UInt64]
+  output_sizes : Array[UInt64]
+  input_dims : Array[Array[Int64]]
+  output_dims : Array[Array[Int64]]
+  input_dtypes : Array[Int32]
+  output_dtypes : Array[Int32]
+}
+pub fn[Api : @core.AclApi] Model::execute(Self[Api], Cann[Api], Array[Bytes]) -> Array[Bytes] raise @core.CannError
+pub fn[Api : @core.AclApi] Model::load(Cann[Api], String) -> Self[Api] raise @core.CannError
+pub fn[Api : @core.AclApi] Model::unload(Self[Api]) -> Unit raise @core.CannError
+
+// Type aliases
+
+// Traits

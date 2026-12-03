@@ -1,0 +1,34 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "walkzzz/cann/mock"
+
+import {
+  "walkzzz/cann/core",
+}
+
+// Values
+pub const MOCK_INPUT_SIZE : UInt64 = 16
+
+pub const MOCK_OUTPUT_SIZE : UInt64 = 16
+
+// Errors
+
+// Types and methods
+pub(all) struct MockAclApi {
+  mut fail_next : Int32
+  mut device_count : Int32
+  mut current_device : Int32
+  mut next_ptr : Int64
+  mut next_id : Int64
+  device_memory : Map[Int64, FixedArray[Byte]]
+  loaded_models : Map[UInt32, Bool]
+  dataset_buffers : Map[Int64, Array[Int64]]
+  buffer_ptrs : Map[Int64, Int64]
+  buffer_sizes : Map[Int64, Int64]
+}
+pub fn MockAclApi::new() -> Self
+pub fn MockAclApi::set_fail_next(Self, Int32) -> Unit
+pub impl @core.AclApi for MockAclApi
+
+// Type aliases
+
+// Traits

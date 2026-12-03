@@ -1,0 +1,119 @@
+# Project Agents.md Guide
+
+This is a [MoonBit](https://docs.moonbitlang.com) project.
+
+You can browse and install extra skills here:
+<https://github.com/moonbitlang/skills>
+
+## Project Structure
+
+- MoonBit packages are organized per directory; each directory contains a
+  `moon.pkg` file listing its dependencies. Each package has its files and
+  blackbox test files (ending in `_test.mbt`) and whitebox test files (ending in
+  `_wbtest.mbt`).
+
+- In the toplevel directory, there is a `moon.mod` file listing module
+  metadata.
+
+## Coding convention
+
+- MoonBit code is organized in block style, each block is separated by `///|`,
+  the order of each block is irrelevant. In some refactorings, you can process
+  block by block independently.
+
+- Try to keep deprecated blocks in file called `deprecated.mbt` in each
+  directory.
+
+## Tooling
+
+- `moon fmt` is used to format your code properly.
+
+- `moon ide` provides project navigation helpers like `peek-def`, `outline`, and
+  `find-references`. See $moonbit-agent-guide for details.
+
+- `moon info` is used to update the generated interface of the package, each
+  package has a generated interface file `.mbti`, it is a brief formal
+  description of the package. If nothing in `.mbti` changes, this means your
+  change does not bring the visible changes to the external package users, it is
+  typically a safe refactoring.
+
+- In the last step, run `moon info && moon fmt` to update the interface and
+  format the code. Check the diffs of `.mbti` file to see if the changes are
+  expected.
+
+- Run `moon test` to check tests pass. MoonBit supports snapshot testing; when
+  changes affect outputs, run `moon test --update` to refresh snapshots.
+
+- Prefer `assert_eq` or `assert_true(pattern is Pattern(...))` for results that
+  are stable or very unlikely to change. For snapshot tests that record
+  structured debugging output, derive `Debug` and use `debug_inspect`, rather
+  than deriving `Show` for debugging. For solid, well-defined results (e.g.
+  scientific computations), prefer assertion tests. You can use
+  `moon coverage analyze > uncovered.log` to see which parts of your code are
+  not covered by tests.
+
+## Project: cann
+
+华为昇腾 CANN 的 MoonBit 绑定：AscendCL 设备/上下文/流/内存管理 + OM 模型加载与推理 + Mock 后端 + Tensor 工具。
+
+- 模块名：`walkzzz/cann`，版本 0.1.0，Apache-2.0 许可证
+- moon 工具链：0.1.20261126
+- 本机无 Ascend 硬件与 CANN toolkit：开发/测试用 `@mock.MockAclApi`（纯 MoonBit 恒等模型 + 错误注入）；`@acl.NativeAclApi` 供昇腾设备消费方使用（extern "C" 直连 libascendcl，仅 native 后端）
+
+### 包结构（6 包）
+
+```
+cann.mbt/        # 根包 — 文档入口（cann.mbt）
+├── core/        # 零依赖：CannError + ACL 错误码 + DType + 形状 + 句柄 + pub(open) trait AclApi（38 方法）
+├── mock/        # MockAclApi：纯 MoonBit 模拟后端（恒等模型，set_fail_next 错误注入）
+├── acl/         # NativeAclApi：extern "C" 直连 libascendcl（仅 native；cann_stub.c 适配字符串/dims）
+├── runtime/     # Cann[Api] / Model[Api] 高层运行时（泛型分发后端，errdefer 失败回滚）
+├── tensor/      # Tensor：DType + 形状 + 字节负载（构造校验 numel × element_size）
+└── cmd/main/    # mock 恒等推理可执行示例（moon run cmd/main --target native）
+```
+
+依赖拓扑：core（零依赖）← mock / acl / tensor / runtime ← cmd/main，线性无环。
+
+### 约定要点
+
+- `pub(all) suberror CannError` 错误类型 + `raise`/`try...catch`。跨包抛错用 `@core.raise_invalid_state("msg")` 等包装函数（规避 [0073] 跨包 bug），catch 块用 `_` 匹配。
+- **跨包符号必须 `@pkg.` 限定**（类型/trait/函数/常量）：`@core.AclApi`、`@core.ContextHandle`、`raise @core.CannError` 等。
+- **跨包实现 trait 必须源包声明 `pub(open) trait`**（本模块 AclApi 已是）；实现写法 `pub impl @core.AclApi for X with fn ...`。
+- trait impl 方法**不可**点语法调用（除非 extend 提升）：测试中用静态 `@core.AclApi::acl_xxx(mock, args)` 形式。
+- `pub(all) enum` 供外部构造；`pub enum` 仅允许 match。枚举变体在类型可推断位置（函数实参等）应裸用，不加 `@包名.` 限定（避免 [0073] unnecessary_annotation）；作为值访问（方法接收者）可限定。
+- `assert_eq` 需要 Eq + Debug：自定义 enum 未 derive 时改用方法值比较（如 `dtype.to_acl()`），保持 core 零依赖不引入 derive。
+- 空结构体构造用 `TypeName::{}`（`{}` 会被解析为 Map 字面量）。
+- `ignore()` 恰好 1 参；未使用的 self/参数逐个 ignore。
+- ACL 常量用 `pub const`（`pub let UPPER_CASE` 非法）；数值穿透 FFI 用 `reinterpret_as_int64/uint64`（`UInt64::to_int64` 已弃用）。
+- 黑盒测试（`_test.mbt`）引用宿主包符号须加 `@包名.` 前缀；白盒测试（`_wbtest.mbt`）裸用。
+
+### 测试与门禁
+
+四后端（wasm / wasm-gc / js / native）各 20 测试，共 80：
+
+| 包 | 黑盒 | 白盒 |
+|---|---|---|
+| core | 4 | 1 |
+| mock | 5 | — |
+| runtime | 7 | — |
+| tensor | 3 | — |
+
+```bash
+moon fmt    --check
+moon check  --target all --warn-list +73 --deny-warn
+moon build  --target all --warn-list +73 --deny-warn
+moon test   --target all --warn-list +73 --deny-warn
+moon info   --target all
+```
+
+注意：`acl` 包 `supported_targets = "native"`，其余包四后端全绿；Windows 下 PowerShell 运行 `moon` 命令判断成败用 `$LASTEXITCODE`（`2>&1` 会使 `$?` 为 false）。
+
+### 本机后端链接（消费方）
+
+`acl` 包不加 link-flags（库包无需链接）。消费方应用自行安装 CANN toolkit，并在自身 `moon.pkg` 中配置：
+
+```
+options(
+  "link-flags": [ "-lascendcl" ],
+)
+```

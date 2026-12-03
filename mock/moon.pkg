@@ -1,0 +1,4 @@
+// mock：MockAclApi — 纯 MoonBit 模拟后端（无设备依赖，全后端可用）
+import {
+  "walkzzz/cann/core",
+}

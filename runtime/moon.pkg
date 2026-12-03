@@ -1,0 +1,8 @@
+// runtime：泛型 Cann / Model 推理运行时（依赖 core；测试依赖 mock）
+import {
+  "walkzzz/cann/core",
+}
+
+import {
+  "walkzzz/cann/mock",
+} for "test"

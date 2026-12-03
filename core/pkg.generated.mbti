@@ -1,0 +1,162 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "walkzzz/cann/core"
+
+// Values
+pub const ACL_DEVICE : Int32 = 0
+
+pub const ACL_ERROR_API_NOT_SUPPORT : Int32 = 200001
+
+pub const ACL_ERROR_BAD_ALLOC : Int32 = 200000
+
+pub const ACL_ERROR_FAILURE : Int32 = 500001
+
+pub const ACL_ERROR_INTERNAL_ERROR : Int32 = 500000
+
+pub const ACL_ERROR_INVALID_DEVICE : Int32 = 200002
+
+pub const ACL_ERROR_INVALID_FILE : Int32 = 100003
+
+pub const ACL_ERROR_INVALID_MODEL_ID : Int32 = 100011
+
+pub const ACL_ERROR_INVALID_PARAM : Int32 = 100000
+
+pub const ACL_ERROR_INVALID_RESOURCE_HANDLE : Int32 = 200005
+
+pub const ACL_ERROR_MEMORY_ADDRESS_UNALIGNED : Int32 = 200003
+
+pub const ACL_ERROR_MODEL_INPUT_NOT_MATCH : Int32 = 100017
+
+pub const ACL_ERROR_NONE : Int32 = 0
+
+pub const ACL_ERROR_REPEAT_FINALIZE : Int32 = 100037
+
+pub const ACL_ERROR_REPEAT_INITIALIZE : Int32 = 100002
+
+pub const ACL_ERROR_STORAGE_OVER_LIMIT : Int32 = 300000
+
+pub const ACL_ERROR_UNINITIALIZE : Int32 = 100001
+
+pub const ACL_HOST : Int32 = 1
+
+pub const ACL_MEMCPY_D2H : Int32 = 2
+
+pub const ACL_MEMCPY_H2D : Int32 = 1
+
+pub const ACL_MEM_MALLOC_HUGE_FIRST : Int32 = 0
+
+pub fn check_acl(Int32) -> Unit raise CannError
+
+pub fn describe_acl_error(Int32) -> String
+
+pub fn describe_error(CannError) -> String
+
+pub fn numel(Array[Int64]) -> Int64
+
+pub fn raise_invalid_shape(String) -> Unit raise CannError
+
+pub fn raise_invalid_state(String) -> Unit raise CannError
+
+pub fn raise_invalid_tensor(String) -> Unit raise CannError
+
+pub fn validate_dims(Array[Int64]) -> Unit raise CannError
+
+// Errors
+pub(all) suberror CannError {
+  AclError(Int32)
+  InvalidShape(String)
+  InvalidTensor(String)
+  InvalidState(String)
+}
+
+// Types and methods
+pub(all) struct ContextHandle {
+  raw : Int64
+}
+pub fn ContextHandle::make(Int64) -> Self
+
+pub(all) enum DType {
+  Float
+  Float16
+  BFloat16
+  Double
+  Int8
+  Int16
+  Int32
+  Int64
+  UInt8
+  UInt16
+  UInt32
+  UInt64
+  Bool
+}
+pub fn DType::element_size(Self) -> Int32
+pub fn DType::from_acl(Int32) -> Self?
+pub fn DType::to_acl(Self) -> Int32
+
+pub(all) struct DataBufferHandle {
+  raw : Int64
+}
+pub fn DataBufferHandle::make(Int64) -> Self
+
+pub(all) struct DatasetHandle {
+  raw : Int64
+}
+pub fn DatasetHandle::make(Int64) -> Self
+
+pub(all) struct DevicePtrHandle {
+  raw : Int64
+}
+pub fn DevicePtrHandle::make(Int64) -> Self
+
+pub(all) struct ModelDescHandle {
+  raw : Int64
+}
+pub fn ModelDescHandle::make(Int64) -> Self
+
+pub(all) struct StreamHandle {
+  raw : Int64
+}
+pub fn StreamHandle::make(Int64) -> Self
+
+// Type aliases
+
+// Traits
+pub(open) trait AclApi {
+  fn acl_init(Self, String) -> Int32
+  fn acl_finalize(Self) -> Int32
+  fn aclrt_get_device_count(Self) -> (Int32, UInt32)
+  fn aclrt_set_device(Self, Int32) -> Int32
+  fn aclrt_reset_device(Self, Int32) -> Int32
+  fn aclrt_get_run_mode(Self) -> (Int32, Int32)
+  fn aclrt_create_context(Self, Int32) -> (Int32, ContextHandle)
+  fn aclrt_destroy_context(Self, ContextHandle) -> Int32
+  fn aclrt_set_current_context(Self, ContextHandle) -> Int32
+  fn aclrt_create_stream(Self) -> (Int32, StreamHandle)
+  fn aclrt_destroy_stream(Self, StreamHandle) -> Int32
+  fn aclrt_synchronize_stream(Self, StreamHandle) -> Int32
+  fn aclrt_synchronize_device(Self) -> Int32
+  fn aclrt_malloc(Self, UInt64, Int32) -> (Int32, DevicePtrHandle)
+  fn aclrt_free(Self, DevicePtrHandle) -> Int32
+  fn aclrt_memcpy_h2d(Self, DevicePtrHandle, UInt64, Bytes, UInt64) -> Int32
+  fn aclrt_memcpy_d2h(Self, DevicePtrHandle, UInt64) -> (Int32, Bytes)
+  fn aclrt_memset(Self, DevicePtrHandle, UInt64, Int32, UInt64) -> Int32
+  fn aclmdl_load_from_file(Self, String) -> (Int32, UInt32)
+  fn aclmdl_unload(Self, UInt32) -> Int32
+  fn aclmdl_create_desc(Self) -> ModelDescHandle
+  fn aclmdl_destroy_desc(Self, ModelDescHandle) -> Int32
+  fn aclmdl_get_desc(Self, ModelDescHandle, UInt32) -> Int32
+  fn aclmdl_get_num_inputs(Self, ModelDescHandle) -> Int64
+  fn aclmdl_get_num_outputs(Self, ModelDescHandle) -> Int64
+  fn aclmdl_get_input_size_by_index(Self, ModelDescHandle, Int64) -> UInt64
+  fn aclmdl_get_output_size_by_index(Self, ModelDescHandle, Int64) -> UInt64
+  fn aclmdl_get_input_dims(Self, ModelDescHandle, Int64) -> (Int32, Array[Int64])
+  fn aclmdl_get_output_dims(Self, ModelDescHandle, Int64) -> (Int32, Array[Int64])
+  fn aclmdl_get_input_data_type(Self, ModelDescHandle, Int64) -> Int32
+  fn aclmdl_get_output_data_type(Self, ModelDescHandle, Int64) -> Int32
+  fn aclmdl_create_dataset(Self) -> DatasetHandle
+  fn aclmdl_destroy_dataset(Self, DatasetHandle) -> Int32
+  fn aclmdl_add_dataset_buffer(Self, DatasetHandle, DataBufferHandle) -> Int32
+  fn acl_create_data_buffer(Self, DevicePtrHandle, UInt64) -> DataBufferHandle
+  fn acl_destroy_data_buffer(Self, DataBufferHandle) -> Int32
+  fn aclmdl_execute(Self, UInt32, DatasetHandle, DatasetHandle) -> Int32
+}

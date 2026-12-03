@@ -1,0 +1,1 @@
+// core：零依赖 — 错误类型 + ACL 错误码 + DType + 形状 + 句柄 + AclApi trait

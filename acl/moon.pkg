@@ -1,0 +1,10 @@
+// acl：NativeAclApi — extern "C" 直连本机 libascendcl（仅 native 后端）
+supported_targets = "native"
+
+import {
+  "walkzzz/cann/core",
+}
+
+options(
+  "native-stub": [ "cann_stub.c" ],
+)

@@ -1,0 +1,8 @@
+// cmd/main：mock 恒等推理示例入口
+import {
+  "walkzzz/cann/core",
+  "walkzzz/cann/mock",
+  "walkzzz/cann/runtime",
+}
+
+pkgtype(kind: "executable")

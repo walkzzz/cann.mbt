@@ -1,0 +1,4 @@
+// tensor：张量结构与字节数据校验（依赖 core）
+import {
+  "walkzzz/cann/core",
+}

@@ -1,6 +1,6 @@
 # cann.mbt 迭代路线图（Roadmap）
 
-> 版本基线：v0.1.0（2026-12-03，main @ d929a4b）
+> 版本基线：v0.1.0（2026-12-03，main @ 6b99527）
 > 门禁基线：四后端（wasm / wasm-gc / js / native）各 20 测试共 80 全绿；
 > `--warn-list +73 --deny-warn` 零警告零错误；`moon info` 接口漂移检查入库。
 
@@ -42,11 +42,12 @@ OM 推理、算子层与 DVPP 能力，再到 AI 框架生态对接，形成可�
 
 **目标**：mooncakes 首发，交付物对外可用。
 
-- [ ] 新增 `CHANGELOG.md`（记录 0.1.0 初始能力）
-- [ ] `moon publish --dry-run` 校验通过，发布 v0.1.0 到 mooncakes
-- [ ] Git tag `v0.1.0`，GitHub Release 附 CI 徽章与演示链接
-- [ ] README 增加安装指引（`moon add walkzzz/cann`）与 badges 校验
-- [ ] 申报书与 README 中"版本"字段与实际发布对齐
+- [x] 新增 `CHANGELOG.md`（记录 0.1.0 初始能力）
+- [x] mooncakes v0.1.0 已发布（2026-12-03 验证：409 版本已存在即发布证据）
+- [x] Git tag `v0.1.0`（已推送）；GitHub Release 页手动创建（gh CLI 待重认证后补）
+- [x] README 增加安装指引（`moon add walkzzz/cann`）与 badges 校验
+- [x] 申报书与 README 中"版本"字段与实际发布对齐
+- [x] 新增 `.github/workflows/release.yml`（workflow_dispatch 手动发布，与 gbz185.mbt 同款）
 
 **退出标准**：`moon add walkzzz/cann@0.1.0` 可被下游模块消费；Pages 演示可访问。
 

@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "walkzzz/cann/playground"
+
+// Values
+pub fn cann_describe_error(Int32) -> String
+
+pub fn cann_dtype_table() -> String
+
+pub fn cann_identity_inference(String) -> String
+
+pub fn cann_identity_inject(Int32, String) -> String
+
+pub fn cann_version() -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

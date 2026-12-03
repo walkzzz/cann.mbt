@@ -1,0 +1,8 @@
+import {
+  "walkzzz/cann",
+  "walkzzz/cann/core",
+  "walkzzz/cann/mock",
+  "walkzzz/cann/runtime",
+}
+
+pkgtype(kind: "foreign_library")

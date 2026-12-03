@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cann — MoonBit 华为昇腾 CANN 绑定 · NPU 推理 / Mock 后端 / FFI</title>
+  <meta name="description" content="MoonBit 华为昇腾 CANN 绑定：AscendCL 设备/上下文/流/内存管理、OM 模型加载与推理、Mock 后端与 Tensor 工具。页面内所有计算由编译到 JavaScript 的同一份 MoonBit 实现完成，无后端、无网络请求。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="cann — MoonBit 华为昇腾 CANN 绑定" />
+  <meta property="og:description" content="一套 API，泛型分发 Mock 与本机后端：设备、内存、模型、推理全覆盖。四后端一致，20×4 测试全绿。" />
+  <meta property="og:url" content="https://walkzzz.github.io/cann.mbt/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#c7000b" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c7000b'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E昇%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("cann-theme"); } catch (e) { saved = null; }
+      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主内容</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">昇</span>
+        <span class="brand-name">cann</span>
+        <span class="brand-ver" id="version">0.1.0</span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a href="#features">特性</a>
+        <a href="#demo">在线演示</a>
+        <a href="#start">快速开始</a>
+        <a href="#api">API</a>
+        <a href="#quality">工程质量</a>
+        <a href="#docs">文档</a>
+      </nav>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" title="切换深浅主题" aria-label="切换深浅主题">◐</button>
+        <a class="gh-btn" href="https://github.com/walkzzz/cann.mbt" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-text">
+        <p class="eyebrow">MoonBit · Ascend CANN Binding</p>
+        <h1>MoonBit × 昇腾 NPU<br /><span class="grad">全流程推理绑定</span></h1>
+        <p class="tagline">一套 API，泛型分发 Mock 与本机后端：设备、内存、模型、推理全覆盖。</p>
+        <p class="sub">
+          6 个包覆盖 AscendCL 运行时抽象、纯 MoonBit Mock 后端、extern "C" 本机绑定、
+          高层运行时封装与 Tensor 工具。无昇腾硬件也能用 Mock 完成全部开发与测试，
+          右侧演示由编译到 JavaScript 的同一份 MoonBit 在浏览器本地完成。
+        </p>
+        <div class="cta">
+          <a class="btn primary" href="#demo">立即试用</a>
+          <a class="btn ghost" href="#start">快速开始</a>
+        </div>
+        <ul class="badges" aria-label="项目指标">
+          <li>20 × 4 测试</li>
+          <li>四后端一致</li>
+          <li>0 编译警告</li>
+          <li>Apache-2.0</li>
+        </ul>
+      </div>
+
+      <div class="hero-card" aria-label="实时推理演示">
+        <div class="hero-card-head">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="hero-card-title">playground.js · 浏览器内 mock 推理</span>
+        </div>
+        <label class="hero-input">
+          <span>输入（4 × Float32，逗号分隔）</span>
+          <input id="hero-text" value="1, 2, 3, 4" autocomplete="off" spellcheck="false" />
+        </label>
+        <div class="hero-result">
+          <p class="hero-line"><span class="k">模型</span><output id="hero-model">identity.om · [1,4] × Float32</output></p>
+          <p class="hero-line"><span class="k">输出</span><output id="hero-out">1, 2, 3, 4</output></p>
+          <p class="hero-line"><span class="k">流程</span><output id="hero-flow">open → load → execute → unload → close</output></p>
+        </div>
+        <p class="hero-meta"><span id="hero-time">0.00 ms</span> · 计算全在本地 · 无后端</p>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="section-head">
+        <p class="kicker">Capabilities</p>
+        <h2>一个模块，六条能力线</h2>
+        <p class="lede">包间线性依赖、职责单一，core 零依赖；Mock 与本机后端实现同一个 <code>pub(open) trait AclApi</code>，行为由类型系统约束一致。</p>
+      </div>
+      <div class="feature-grid">
+        <a class="feature" href="https://github.com/walkzzz/cann.mbt/blob/main/core/acl_api.mbt" target="_blank" rel="noreferrer" aria-label="查看 core 包 AclApi 源码">
+          <span class="feature-no">01</span>
+          <h3>运行时抽象</h3>
+          <p>零依赖 core 包：38 方法 <code>pub(open) trait AclApi</code> 覆盖 AscendCL 设备/上下文/流/内存/模型全流程。</p>
+          <code>core</code>
+        </a>
+        <a class="feature" href="https://github.com/walkzzz/cann.mbt/blob/main/mock/mock_api.mbt" target="_blank" rel="noreferrer" aria-label="查看 mock 包源码">
+          <span class="feature-no">02</span>
+          <h3>Mock 后端</h3>
+          <p>纯 MoonBit 恒等模型（[1,4] Float32）+ <code>set_fail_next</code> 错误注入，无硬件即可全流程开发与测试，四后端全可用。</p>
+          <code>mock</code>
+        </a>
+        <a class="feature" href="https://github.com/walkzzz/cann.mbt/blob/main/acl/native_api.mbt" target="_blank" rel="noreferrer" aria-label="查看 acl 包源码">
+          <span class="feature-no">03</span>
+          <h3>本机 FFI 绑定</h3>
+          <p>extern "C" 直连 <code>libascendcl</code>，C 胶水层处理 UTF-16→UTF-8 与 dims 打包，仅 native 后端。</p>
+          <code>acl</code>
+        </a>
+        <a class="feature" href="https://github.com/walkzzz/cann.mbt/blob/main/runtime/cann.mbt" target="_blank" rel="noreferrer" aria-label="查看 runtime 包源码">
+          <span class="feature-no">04</span>
+          <h3>高层运行时</h3>
+          <p><code>Cann[Api]</code> / <code>Model[Api]</code> 泛型分发后端，errdefer 失败逆序回滚，会话与推理一行接入。</p>
+          <code>runtime</code>
+        </a>
+        <a class="feature" href="https://github.com/walkzzz/cann.mbt/blob/main/tensor/tensor.mbt" target="_blank" rel="noreferrer" aria-label="查看 tensor 包源码">
+          <span class="feature-no">05</span>
+          <h3>Tensor 工具</h3>
+          <p>13 种 aclDataType 子集 + 形状 + 连续字节负载，构造时校验 numel × element_size 与字节数一致。</p>
+          <code>tensor</code>
+        </a>
+        <a class="feature" href="https://github.com/walkzzz/cann.mbt/blob/main/core/acl_error_codes.mbt" target="_blank" rel="noreferrer" aria-label="查看错误码源码">
+          <span class="feature-no">06</span>
+          <h3>错误体系</h3>
+          <p>21 个 ACL 状态码 + 人类可读中文描述，<code>pub(all) suberror CannError</code> 统一 <code>raise</code> / <code>try...catch</code>。</p>
+          <code>core</code>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" id="demo">
+      <div class="section-head">
+        <p class="kicker">Live demo</p>
+        <h2>在浏览器里直接跑</h2>
+        <p class="lede">下面的演示跑的是 Mock 后端恒等模型，全部在本地计算，不调用后端，也不请求第三方接口；改任意输入即可验证真实行为。</p>
+      </div>
+
+      <div class="demo-grid">
+        <article class="card" id="demo-infer">
+          <header class="card-head">
+            <h3>mock 恒等推理</h3>
+            <a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/runtime/model.mbt" target="_blank" rel="noreferrer"><code>runtime</code></a>
+          </header>
+          <div class="row">
+            <label class="grow">输入（4 × Float32） <input id="infer-text" value="-0.5, 3.25, 0, 1000.5" /></label>
+            <button type="button" data-run="infer">推理</button>
+          </div>
+          <output id="infer-out">等待推理…</output>
+          <p class="hint">完整走一遍 open → load → execute → unload → close；恒等模型输出与输入一致。</p>
+        </article>
+
+        <article class="card" id="demo-inject">
+          <header class="card-head">
+            <h3>错误注入与回滚</h3>
+            <a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/mock/mock_api.mbt" target="_blank" rel="noreferrer"><code>mock</code></a>
+          </header>
+          <div class="row">
+            <label>注入错误码
+              <select id="inject-code">
+                <option value="100000">100000 · 参数无效</option>
+                <option value="100001">100001 · 尚未初始化</option>
+                <option value="100002">100002 · 重复初始化</option>
+                <option value="200000">200000 · 内存分配失败</option>
+                <option value="200003">200003 · 内存地址未对齐</option>
+                <option value="300000">300000 · 存储超限</option>
+                <option value="500000">500000 · 内部错误</option>
+                <option value="500001">500001 · 通用失败</option>
+              </select>
+            </label>
+            <button type="button" data-run="inject">注入并推理</button>
+          </div>
+          <output id="inject-out">等待注入…</output>
+          <p class="hint"><code>set_fail_next</code> 让下一次 ACL 调用返回错误码，runtime 层 errdefer 逆序回滚已申请资源。</p>
+        </article>
+
+        <article class="card" id="demo-error">
+          <header class="card-head">
+            <h3>ACL 错误码查询</h3>
+            <a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/acl_error_codes.mbt" target="_blank" rel="noreferrer"><code>core</code></a>
+          </header>
+          <div class="row">
+            <label class="grow">错误码 <input id="error-code" value="100017" inputmode="numeric" /></label>
+            <button type="button" data-run="describe">查询</button>
+          </div>
+          <div class="row presets">
+            <button type="button" class="chip-btn" data-preset-code="100000">100000</button>
+            <button type="button" class="chip-btn" data-preset-code="100017">100017</button>
+            <button type="button" class="chip-btn" data-preset-code="200005">200005</button>
+            <button type="button" class="chip-btn" data-preset-code="500001">500001</button>
+          </div>
+          <output id="describe-out">等待查询…</output>
+          <p class="hint">21 个内置状态码返回中文描述，未知码返回「未知错误码 N」。</p>
+        </article>
+
+        <article class="card" id="demo-dtype">
+          <header class="card-head">
+            <h3>DType 数据类型表</h3>
+            <a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/dtype.mbt" target="_blank" rel="noreferrer"><code>core</code></a>
+          </header>
+          <div class="row">
+            <button type="button" data-run="dtype">加载 13 种类型</button>
+          </div>
+          <div id="dtype-out" class="chips">等待加载…</div>
+          <p class="hint">名称 | aclDataType 码 | 元素字节数；Tensor 构造时按 numel × element_size 校验字节数。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="start">
+      <div class="section-head">
+        <p class="kicker">Get started</p>
+        <h2>三分钟接入</h2>
+        <p class="lede">标准 MoonBit 模块；无昇腾硬件时用 Mock 后端即可完成全部开发与测试。</p>
+      </div>
+
+      <div class="start-grid">
+        <div class="start-col">
+          <div class="code" id="code-install">
+            <div class="code-head">
+              <span>安装</span>
+              <button type="button" class="copy" data-copy-target="cmd-install">复制</button>
+            </div>
+            <pre id="cmd-install"><code>moon add walkzzz/cann</code></pre>
+          </div>
+          <div class="code">
+            <div class="code-head">
+              <span>本地端到端演示</span>
+              <button type="button" class="copy" data-copy-target="cmd-demo">复制</button>
+            </div>
+            <pre id="cmd-demo"><code>moon run cmd/main --target native</code></pre>
+          </div>
+          <div class="code">
+            <div class="code-head">
+              <span>工程门禁</span>
+              <button type="button" class="copy" data-copy-target="cmd-gates">复制</button>
+            </div>
+            <pre id="cmd-gates"><code>moon fmt    --check
+moon check  --target all --warn-list +73 --deny-warn
+moon build  --target all --warn-list +73 --deny-warn
+moon test   --target all --warn-list +73 --deny-warn
+moon info   --target all</code></pre>
+          </div>
+        </div>
+
+        <div class="start-col">
+          <div class="code">
+            <div class="code-head">
+              <span>Mock 后端（无硬件）</span>
+              <button type="button" class="copy" data-copy-target="code-mock">复制</button>
+            </div>
+            <pre id="code-mock"><code>let mock = @mock.MockAclApi::new()
+let cann = @runtime.Cann::open(mock, 0)
+let model = @runtime.Model::load(cann, "identity.om")
+let outputs = model.execute(cann, [input_bytes])
+model.unload()
+cann.close()</code></pre>
+          </div>
+          <div class="code">
+            <div class="code-head">
+              <span>本机昇腾后端</span>
+              <button type="button" class="copy" data-copy-target="code-native">复制</button>
+            </div>
+            <pre id="code-native"><code>let api = @acl.NativeAclApi::new()
+let cann = @runtime.Cann::open(api, 0)
+let model = @runtime.Model::load(cann, "resnet50.om")
+let outputs = model.execute(cann, [input_bytes])</code></pre>
+          </div>
+          <div class="code">
+            <div class="code-head">
+              <span>Tensor 构造</span>
+              <button type="button" class="copy" data-copy-target="code-tensor">复制</button>
+            </div>
+            <pre id="code-tensor"><code>let tensor = @tensor.Tensor::from_bytes(
+  Float,
+  [2L, 2L],
+  Bytes::make(16, b'\x00'),
+)
+// tensor.numel() == 4L</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>浏览器端复用：</strong>
+        <code>playground</code> 是 <code>pkgtype(kind: "foreign_library")</code> 的 MoonBit 包，
+        用 <code>#export_name</code> 导出 5 个函数，<code>moon build --target js --release playground</code>
+        生成 <code>playground.js</code>；页面直接 <code>import</code> 调用，无需 HTTP 服务。
+      </div>
+    </section>
+
+    <section class="section" id="api">
+      <div class="section-head">
+        <p class="kicker">API map</p>
+        <h2>能力与入口</h2>
+        <p class="lede">子包通过 <code>@包名.</code> 限定访问；完整签名见各包 <code>pkg.generated.mbti</code> 与 <a href="https://github.com/walkzzz/cann.mbt/blob/main/README.mbt.md" target="_blank" rel="noreferrer">README.mbt.md</a>。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>能力</th><th>包</th><th>主要入口</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>AscendCL 运行时抽象</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/acl_api.mbt" target="_blank" rel="noreferrer"><code>core</code></a></td><td><code>pub(open) trait AclApi</code>（38 方法）</td></tr>
+            <tr><td>错误类型与描述</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/cann_error.mbt" target="_blank" rel="noreferrer"><code>core</code></a></td><td><code>CannError</code> · <code>describe_error</code> · <code>check_acl</code></td></tr>
+            <tr><td>ACL 状态码表</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/acl_error_codes.mbt" target="_blank" rel="noreferrer"><code>core</code></a></td><td><code>describe_acl_error</code> · 21 个 <code>ACL_ERROR_*</code> 常量</td></tr>
+            <tr><td>数据类型</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/dtype.mbt" target="_blank" rel="noreferrer"><code>core</code></a></td><td><code>DType</code> · <code>to_acl</code> / <code>from_acl</code> / <code>element_size</code></td></tr>
+            <tr><td>形状与句柄</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/shape.mbt" target="_blank" rel="noreferrer"><code>core</code></a></td><td><code>numel</code> · <code>validate_dims</code> · 6 个句柄类型</td></tr>
+            <tr><td>Mock 后端</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/mock/mock_api.mbt" target="_blank" rel="noreferrer"><code>mock</code></a></td><td><code>MockAclApi::new</code> · <code>set_fail_next</code></td></tr>
+            <tr><td>本机后端</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/acl/native_api.mbt" target="_blank" rel="noreferrer"><code>acl</code></a></td><td><code>NativeAclApi::new</code>（仅 native，需 libascendcl）</td></tr>
+            <tr><td>会话管理</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/runtime/cann.mbt" target="_blank" rel="noreferrer"><code>runtime</code></a></td><td><code>Cann::open</code> · <code>sync</code> · <code>close</code></td></tr>
+            <tr><td>模型加载与推理</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/runtime/model.mbt" target="_blank" rel="noreferrer"><code>runtime</code></a></td><td><code>Model::load</code> · <code>execute</code> · <code>unload</code></td></tr>
+            <tr><td>张量构造</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/tensor/tensor.mbt" target="_blank" rel="noreferrer"><code>tensor</code></a></td><td><code>Tensor::from_bytes</code> · <code>numel</code> · <code>to_bytes</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="quality">
+      <div class="section-head">
+        <p class="kicker">Quality gates</p>
+        <h2>指标由门禁守护，不靠口号</h2>
+        <p class="lede">严格告警模式下四后端零警告；Mock 与本机后端行为一致由 <code>pub(open) trait AclApi</code> 类型约束。</p>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><strong>20</strong><span>每后端测试</span></div>
+        <div class="stat"><strong>80</strong><span>四后端合计</span></div>
+        <div class="stat"><strong>38</strong><span>AclApi 方法</span></div>
+        <div class="stat"><strong>13</strong><span>DType 类型</span></div>
+        <div class="stat"><strong>21</strong><span>ACL 状态码</span></div>
+        <div class="stat"><strong>6</strong><span>包 · 线性依赖</span></div>
+        <div class="stat"><strong>0</strong><span>编译警告</span></div>
+        <div class="stat"><strong>4</strong><span>后端一致</span></div>
+      </div>
+
+      <div class="quality-notes">
+        <p>
+          <strong>四后端口径</strong>：core / mock / runtime / tensor 与 cmd/main 在 wasm / wasm-gc / js / native
+          四后端各 20 测试全绿；acl 包仅 native（extern "C" 需 libascendcl）。
+        </p>
+        <p>
+          <strong>失败回滚</strong>：runtime 层 errdefer 保证 open / load / execute 任一环节失败时，
+          已创建的上下文、流、设备内存与模型按逆序释放，不泄漏句柄。
+        </p>
+        <p>
+          <strong>已知边界</strong>：本机推理需昇腾 NPU 驱动 + CANN toolkit；Mock 后端为恒等模型
+          （1 输入 1 输出，[1,4] Float32），不模拟真实算子语义。
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="docs">
+      <div class="section-head">
+        <p class="kicker">Documentation</p>
+        <h2>继续深入</h2>
+        <p class="lede">模块文档、技术方案、申报书与工程规范都写在仓库里。</p>
+      </div>
+
+      <div class="doc-grid">
+        <a class="doc-card" href="https://github.com/walkzzz/cann.mbt/blob/main/README.mbt.md" target="_blank" rel="noreferrer">
+          <h3>模块文档</h3>
+          <p>特性、包结构、快速开始与后端矩阵（README.mbt.md）。</p>
+        </a>
+        <a class="doc-card" href="https://github.com/walkzzz/cann.mbt/blob/main/README.md" target="_blank" rel="noreferrer">
+          <h3>项目 README</h3>
+          <p>GitHub 门面：徽章、架构与文档导航。</p>
+        </a>
+        <a class="doc-card" href="https://github.com/walkzzz/cann.mbt/blob/main/MoonBit%E5%AF%B9%E6%8E%A5%E5%8D%8E%E4%B8%BA%E6%98%87%E8%85%BECANN%E7%BB%91%E5%AE%9A%E6%96%B9%E6%A1%88.md" target="_blank" rel="noreferrer">
+          <h3>技术方案</h3>
+          <p>生态空白核实、分层架构与里程碑规划。</p>
+        </a>
+        <a class="doc-card" href="https://github.com/walkzzz/cann.mbt/blob/main/hackathon2026_cann_proposal.md" target="_blank" rel="noreferrer">
+          <h3>项目申报书</h3>
+          <p>2026 MoonBit 黑客松：定位、差异化与交付清单。</p>
+        </a>
+        <a class="doc-card" href="https://github.com/walkzzz/cann.mbt/blob/main/AGENTS.md" target="_blank" rel="noreferrer">
+          <h3>工程规范</h3>
+          <p>约定要点、测试口径与门禁命令（AGENTS.md）。</p>
+        </a>
+        <a class="doc-card" href="https://mooncakes.io/docs/walkzzz/cann" target="_blank" rel="noreferrer">
+          <h3>mooncakes</h3>
+          <p>包页面与发布版本入口。</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="section how" id="how">
+      <div class="section-head">
+        <p class="kicker">Under the hood</p>
+        <h2>这个页面是怎么跑的</h2>
+      </div>
+      <ol class="steps">
+        <li><span class="step-no">1</span><p><code>playground/</code> 是 MoonBit 包，用 <code>#export_name</code> 导出版本、恒等推理、错误注入、错误码查询与 DType 表共 5 个非 raise 函数。</p></li>
+        <li><span class="step-no">2</span><p><code>moon build --target js --release playground</code> 产出 <code>playground.js</code>，Mock 后端与 runtime 封装一并打包。</p></li>
+        <li><span class="step-no">3</span><p>页面通过 ES module 直接 <code>import</code> 该产物，Float32 编解码由浏览器 DataView 完成，所有计算留在本地。</p></li>
+        <li><span class="step-no">4</span><p>行为由 20×4 测试与四后端严格门禁持续守护；昇腾真机接入只需把 <code>MockAclApi</code> 换成 <code>NativeAclApi</code>。</p></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <p class="footer-brand"><span class="brand-mark small">昇</span> cann · Apache-2.0 · MoonBit 华为昇腾 CANN 绑定</p>
+      <nav class="footer-links" aria-label="页脚导航">
+        <a href="https://github.com/walkzzz/cann.mbt" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://mooncakes.io/docs/walkzzz/cann" target="_blank" rel="noreferrer">mooncakes</a>
+        <a href="https://github.com/walkzzz/cann.mbt/blob/main/README.mbt.md" target="_blank" rel="noreferrer">模块文档</a>
+        <a href="https://github.com/walkzzz/cann.mbt/blob/main/hackathon2026_cann_proposal.md" target="_blank" rel="noreferrer">申报书</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

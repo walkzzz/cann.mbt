@@ -60,7 +60,7 @@ You can browse and install extra skills here:
 - moon 工具链：0.1.20261126
 - 本机无 Ascend 硬件与 CANN toolkit：开发/测试用 `@mock.MockAclApi`（纯 MoonBit 恒等模型 + 错误注入）；`@acl.NativeAclApi` 供昇腾设备消费方使用（extern "C" 直连 libascendcl，仅 native 后端）
 
-### 包结构（6 包）
+### 包结构（7 包 + docs）
 
 ```
 cann.mbt/        # 根包 — 文档入口（cann.mbt）
@@ -69,10 +69,22 @@ cann.mbt/        # 根包 — 文档入口（cann.mbt）
 ├── acl/         # NativeAclApi：extern "C" 直连 libascendcl（仅 native；cann_stub.c 适配字符串/dims）
 ├── runtime/     # Cann[Api] / Model[Api] 高层运行时（泛型分发后端，errdefer 失败回滚）
 ├── tensor/      # Tensor：DType + 形状 + 字节负载（构造校验 numel × element_size）
-└── cmd/main/    # mock 恒等推理可执行示例（moon run cmd/main --target native）
+├── cmd/main/    # mock 恒等推理可执行示例（moon run cmd/main --target native）
+├── playground/  # 浏览器演示导出层（js 后端，#export_name 5 函数，pkgtype foreign_library）
+└── docs/        # GitHub Pages 演示页（index.html + app.js + style.css + playground.js 产物入库）
 ```
 
-依赖拓扑：core（零依赖）← mock / acl / tensor / runtime ← cmd/main，线性无环。
+依赖拓扑：core（零依赖）← mock / acl / tensor / runtime ← cmd/main / playground，线性无环。
+
+CI：`.github/workflows/stable_check.yml`（quality：fmt/check/接口漂移/build/demo 冒烟/playground 产物 + test：3 OS × 4 后端矩阵）；`.github/workflows/pages.yml`（构建 playground.js 并部署 docs/ 到 GitHub Pages）。
+
+### playground 约定
+
+- 导出函数一律非 raise 签名；返回值以 `ok:` / `err:` 前缀区分成功失败，JS 侧按前缀分发。
+- 字节负载用「码元串」编码：16 个码元（0..255）按序表示 16 字节，避免 JS/MoonBit 边界解析。
+- 修改 `playground/playground.mbt` 后须重跑 `moon build --target js --release playground` 并把
+  `_build/js/release/build/playground/playground.js` 复制到 `docs/playground.js`（产物入库，
+  Pages main /docs 模式零构建可用）。
 
 ### 约定要点
 

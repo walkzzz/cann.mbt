@@ -40,8 +40,12 @@ cann.mbt/                          # 模块根
 ├── tensor/                        # Tensor 张量（依赖 core）
 │   ├── tensor.mbt                 # from_bytes/numel/to_bytes
 │   └── tensor_test.mbt            # 黑盒测试（3）
-└── cmd/main/                      # mock 恒等推理可执行示例（moon run cmd/main）
-    └── main.mbt
+├── cmd/main/                      # mock 恒等推理可执行示例（moon run cmd/main）
+│   └── main.mbt
+├── playground/                    # 浏览器演示导出层（js 后端，#export_name 5 函数）
+│   ├── playground.mbt
+│   └── moon.pkg
+└── docs/                          # GitHub Pages 演示页（index.html + app.js + style.css + playground.js）
 ```
 
 依赖拓扑（线性无环，core 零依赖）：
@@ -155,6 +159,8 @@ moon info   --target all
 - 四后端各 20 测试全通过，共 80 测试
 - 严格模式 `--warn-list +73 --deny-warn` 零警告零错误
 - `moon run cmd/main --target native` 恒等推理示例运行通过
+- CI：三 OS × 四后端测试矩阵 + 接口漂移检查（`moon info` + `git diff --exit-code`）
+- 在线演示（mock 恒等推理 / 错误注入 / 错误码查询 / DType 表）：<https://walkzzz.github.io/cann.mbt/>
 
 ## 许可证
 

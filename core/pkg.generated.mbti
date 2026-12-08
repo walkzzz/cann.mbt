@@ -52,6 +52,8 @@ pub fn describe_error(CannError) -> String
 
 pub fn numel(Array[Int64]) -> Int64
 
+pub fn numel_checked(Array[Int64]) -> Int64 raise CannError
+
 pub fn raise_invalid_shape(String) -> Unit raise CannError
 
 pub fn raise_invalid_state(String) -> Unit raise CannError

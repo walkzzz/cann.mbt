@@ -84,31 +84,53 @@ pub fn[Api : @core.AclApi] Model::load(
 }
 
 ///|
-/// 卸载模型并销毁描述。
+/// 卸载模型并销毁描述。两步**逐一尝试**，失败不中断另一步，最后抛首个错误码。
 pub fn[Api : @core.AclApi] Model::unload(
   self : Model[Api],
 ) -> Unit raise @core.CannError {
-  @core.check_acl(self.api.aclmdl_destroy_desc(self.desc))
-  @core.check_acl(self.api.aclmdl_unload(self.model_id))
+  let mut first : Int32 = 0
+  let desc_status = self.api.aclmdl_destroy_desc(self.desc)
+  if desc_status != 0 {
+    first = desc_status
+  }
+  let unload_status = self.api.aclmdl_unload(self.model_id)
+  if unload_status != 0 && first == 0 {
+    first = unload_status
+  }
+  @core.check_acl(first)
 }
 
 ///|
-/// 推理后的统一清理：销毁数据集 / 数据缓冲并释放设备内存（忽略清理错误）。
+/// 推理后的统一清理：销毁数据集 / 数据缓冲并释放设备内存。
+///
+/// 每一步都尝试执行，返回首个非 0 状态码（0 表示全部释放成功）。
+/// 调用方必须在成功路径上检查该返回值——忽略它等于把资源泄漏静默掉。
 fn[Api : @core.AclApi] Model::cleanup_execution(
   api : Api,
   datasets : Array[@core.DatasetHandle],
   data_buffers : Array[@core.DataBufferHandle],
   dev_ptrs : Array[@core.DevicePtrHandle],
-) -> Unit {
+) -> Int32 {
+  let mut first : Int32 = 0
   for dataset in datasets {
-    ignore(api.aclmdl_destroy_dataset(dataset))
+    let status = api.aclmdl_destroy_dataset(dataset)
+    if status != 0 && first == 0 {
+      first = status
+    }
   }
   for data_buffer in data_buffers {
-    ignore(api.acl_destroy_data_buffer(data_buffer))
+    let status = api.acl_destroy_data_buffer(data_buffer)
+    if status != 0 && first == 0 {
+      first = status
+    }
   }
   for dev_ptr in dev_ptrs {
-    ignore(api.aclrt_free(dev_ptr))
+    let status = api.aclrt_free(dev_ptr)
+    if status != 0 && first == 0 {
+      first = status
+    }
   }
+  first
 }
 
 ///|
@@ -119,6 +141,9 @@ pub fn[Api : @core.AclApi] Model::execute(
   inputs : Array[Bytes],
 ) -> Array[Bytes] raise @core.CannError {
   let api = cann.api
+  if cann.is_closed() {
+    @core.raise_invalid_state("会话已关闭，不能执行推理")
+  }
   if inputs.length() != self.input_sizes.length() {
     @core.raise_invalid_state(
       "期望 " +
@@ -144,7 +169,9 @@ pub fn[Api : @core.AclApi] Model::execute(
   let data_buffers : Array[@core.DataBufferHandle] = []
   let dev_ptrs : Array[@core.DevicePtrHandle] = []
   let outputs : Array[Bytes] = []
-  errdefer Model::cleanup_execution(api, datasets, data_buffers, dev_ptrs)
+  errdefer ignore(
+    Model::cleanup_execution(api, datasets, data_buffers, dev_ptrs),
+  )
   let input_dataset = api.aclmdl_create_dataset()
   datasets.push(input_dataset)
   for i, input in inputs {
@@ -154,6 +181,11 @@ pub fn[Api : @core.AclApi] Model::execute(
     )
     @core.check_acl(malloc_status)
     dev_ptrs.push(dev_ptr)
+    // 先把整块设备缓冲清零，再拷入实际字节：短输入按零填充，
+    // 避免把 aclrtMalloc 的未初始化内容当作数据参与推理。
+    @core.check_acl(
+      api.aclrt_memset(dev_ptr, self.input_sizes[i], 0, self.input_sizes[i]),
+    )
     @core.check_acl(
       api.aclrt_memcpy_h2d(
         dev_ptr,
@@ -192,6 +224,8 @@ pub fn[Api : @core.AclApi] Model::execute(
     @core.check_acl(d2h_status)
     outputs.push(output)
   }
-  Model::cleanup_execution(api, datasets, data_buffers, dev_ptrs)
+  @core.check_acl(
+    Model::cleanup_execution(api, datasets, data_buffers, dev_ptrs),
+  )
   outputs
 }

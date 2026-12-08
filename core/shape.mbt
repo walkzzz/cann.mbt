@@ -19,3 +19,27 @@ pub fn validate_dims(shape : Array[Int64]) -> Unit raise CannError {
     }
   }
 }
+
+///|
+/// 溢出安全的元素总数计算：维度必须 >= 1，乘积不得溢出 Int64。
+pub fn numel_checked(shape : Array[Int64]) -> Int64 raise CannError {
+  let max : Int64 = 9223372036854775807L
+  let mut total : Int64 = 1L
+  for dim in shape {
+    if dim < 1L {
+      raise InvalidShape(
+        "所有维度必须 >= 1，实际为 " + dim.to_string(),
+      )
+    }
+    if total > max / dim {
+      raise InvalidShape(
+        "形状元素总数溢出 Int64: " +
+        total.to_string() +
+        " × " +
+        dim.to_string(),
+      )
+    }
+    total = total * dim
+  }
+  total
+}

@@ -23,6 +23,26 @@ pub(all) struct MockAclApi {
   mut next_ptr : Int64
   /// 下一个模拟对象 id
   mut next_id : Int64
+  /// 累计 aclInit 调用次数（观测用）
+  mut init_calls : Int32
+  /// 累计 aclFinalize 调用次数（观测用）
+  mut finalize_calls : Int32
+  /// 累计 ACL 调用序号（供 fail_at 定位）
+  mut call_count : Int32
+  /// 在第 N 次可失败调用上注入错误（0 表示关闭）
+  mut fail_at : Int32
+  /// 存活设备内存分配数
+  mut live_allocs : Int32
+  /// 存活上下文数
+  mut live_contexts : Int32
+  /// 存活流数
+  mut live_streams : Int32
+  /// 存活模型数
+  mut live_models : Int32
+  /// 存活数据集数
+  mut live_datasets : Int32
+  /// 存活数据缓冲数
+  mut live_buffers : Int32
   /// 设备内存：设备裸指针 -> 字节缓冲
   device_memory : Map[Int64, FixedArray[Byte]]
   /// 已加载模型：模型 id -> 是否已加载
@@ -44,6 +64,16 @@ pub fn MockAclApi::new() -> MockAclApi {
     current_device: -1,
     next_ptr: 4096L,
     next_id: 1L,
+    init_calls: 0,
+    finalize_calls: 0,
+    call_count: 0,
+    fail_at: 0,
+    live_allocs: 0,
+    live_contexts: 0,
+    live_streams: 0,
+    live_models: 0,
+    live_datasets: 0,
+    live_buffers: 0,
     device_memory: Map([]),
     loaded_models: Map([]),
     dataset_buffers: Map([]),
@@ -59,10 +89,14 @@ pub fn MockAclApi::set_fail_next(self : MockAclApi, code : Int32) -> Unit {
 }
 
 ///|
-/// 取出并清除注入的错误码。
+/// 取出并清除注入的错误码；`fail_at` 命中时按序号注入。
 fn MockAclApi::take_fail(self : MockAclApi) -> Int32 {
+  self.call_count = self.call_count + 1
   let code = self.fail_next
   self.fail_next = 0
+  if self.fail_at != 0 && self.call_count == self.fail_at {
+    return 200000
+  }
   code
 }
 
@@ -141,11 +175,13 @@ pub impl @core.AclApi for MockAclApi with fn acl_init(
   config_path : String,
 ) -> Int32 {
   ignore(config_path)
+  self.init_calls = self.init_calls + 1
   self.take_fail()
 }
 
 ///|
 pub impl @core.AclApi for MockAclApi with fn acl_finalize(self) -> Int32 {
+  self.finalize_calls = self.finalize_calls + 1
   self.take_fail()
 }
 
@@ -209,6 +245,7 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_create_context(
     return (status, @core.ContextHandle::make(0L))
   }
   ignore(device_id)
+  self.live_contexts = self.live_contexts + 1
   (0, @core.ContextHandle::make(1L))
 }
 
@@ -218,7 +255,11 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_destroy_context(
   context : @core.ContextHandle,
 ) -> Int32 {
   ignore(context)
-  self.take_fail()
+  let status = self.take_fail()
+  if status == 0 && self.live_contexts > 0 {
+    self.live_contexts = self.live_contexts - 1
+  }
+  status
 }
 
 ///|
@@ -227,7 +268,11 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_set_current_context(
   context : @core.ContextHandle,
 ) -> Int32 {
   ignore(context)
-  self.take_fail()
+  let status = self.take_fail()
+  if status == 0 && self.live_contexts > 0 {
+    self.live_contexts = self.live_contexts - 1
+  }
+  status
 }
 
 ///|
@@ -239,6 +284,7 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_create_stream(self) -> (
   if status != 0 {
     return (status, @core.StreamHandle::make(0L))
   }
+  self.live_streams = self.live_streams + 1
   (0, @core.StreamHandle::make(1L))
 }
 
@@ -248,7 +294,11 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_destroy_stream(
   stream : @core.StreamHandle,
 ) -> Int32 {
   ignore(stream)
-  self.take_fail()
+  let status = self.take_fail()
+  if status == 0 && self.live_streams > 0 {
+    self.live_streams = self.live_streams - 1
+  }
+  status
 }
 
 ///|
@@ -257,7 +307,11 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_synchronize_stream(
   stream : @core.StreamHandle,
 ) -> Int32 {
   ignore(stream)
-  self.take_fail()
+  let status = self.take_fail()
+  if status == 0 && self.live_streams > 0 {
+    self.live_streams = self.live_streams - 1
+  }
+  status
 }
 
 ///|
@@ -277,7 +331,8 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_malloc(
   }
   ignore(policy)
   let ptr = self.fresh_ptr(size)
-  self.device_memory.set(ptr, FixedArray::make(size.to_int(), b'\x00'))
+  self.live_allocs = self.live_allocs + 1
+  self.device_memory.set(ptr, FixedArray::make(size.to_int(), b'\xCD'))
   (0, @core.DevicePtrHandle::make(ptr))
 }
 
@@ -292,6 +347,9 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_free(
   }
   if self.device_memory.contains(dev_ptr.raw) {
     ignore(self.device_memory.remove(dev_ptr.raw))
+    if self.live_allocs > 0 {
+      self.live_allocs = self.live_allocs - 1
+    }
     0
   } else {
     200005
@@ -387,6 +445,7 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_load_from_file(
   ignore(model_path)
   let model_id : UInt32 = 1U
   self.loaded_models.set(model_id, true)
+  self.live_models = self.live_models + 1
   (0, model_id)
 }
 
@@ -401,6 +460,9 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_unload(
   }
   if self.loaded_models.contains(model_id) {
     ignore(self.loaded_models.remove(model_id))
+    if self.live_models > 0 {
+      self.live_models = self.live_models - 1
+    }
     0
   } else {
     100011
@@ -554,6 +616,7 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_output_data_type(
 pub impl @core.AclApi for MockAclApi with fn aclmdl_create_dataset(self) -> @core.DatasetHandle {
   let id = self.fresh_id()
   self.dataset_buffers.set(id, [])
+  self.live_datasets = self.live_datasets + 1
   @core.DatasetHandle::make(id)
 }
 
@@ -568,6 +631,9 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_destroy_dataset(
   }
   if self.dataset_buffers.contains(dataset.raw) {
     ignore(self.dataset_buffers.remove(dataset.raw))
+    if self.live_datasets > 0 {
+      self.live_datasets = self.live_datasets - 1
+    }
     0
   } else {
     200005
@@ -602,6 +668,7 @@ pub impl @core.AclApi for MockAclApi with fn acl_create_data_buffer(
   let id = self.fresh_id()
   self.buffer_ptrs.set(id, data.raw)
   self.buffer_sizes.set(id, size.reinterpret_as_int64())
+  self.live_buffers = self.live_buffers + 1
   @core.DataBufferHandle::make(id)
 }
 
@@ -617,6 +684,9 @@ pub impl @core.AclApi for MockAclApi with fn acl_destroy_data_buffer(
   if self.buffer_ptrs.contains(data_buffer.raw) {
     ignore(self.buffer_ptrs.remove(data_buffer.raw))
     ignore(self.buffer_sizes.remove(data_buffer.raw))
+    if self.live_buffers > 0 {
+      self.live_buffers = self.live_buffers - 1
+    }
     0
   } else {
     200005
@@ -638,4 +708,64 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_execute(
     return 100011
   }
   self.run_identity(input, output)
+}
+
+///|
+/// 在第 N 次可失败调用上注入 `200000`（0 关闭）。用于故障注入扫描。
+pub fn MockAclApi::set_fail_at(self : MockAclApi, n : Int32) -> Unit {
+  self.fail_at = n
+}
+
+///|
+/// 归零调用序号（便于按阶段注入）。
+pub fn MockAclApi::reset_call_count(self : MockAclApi) -> Unit {
+  self.call_count = 0
+}
+
+///|
+/// 累计 aclInit 次数。
+pub fn MockAclApi::init_calls(self : MockAclApi) -> Int32 {
+  self.init_calls
+}
+
+///|
+/// 累计 aclFinalize 次数。
+pub fn MockAclApi::finalize_calls(self : MockAclApi) -> Int32 {
+  self.finalize_calls
+}
+
+///|
+/// 存活设备内存分配数（泄漏观测）。
+pub fn MockAclApi::live_device_allocs(self : MockAclApi) -> Int32 {
+  self.live_allocs
+}
+
+///|
+/// 存活上下文数（泄漏观测）。
+pub fn MockAclApi::live_contexts(self : MockAclApi) -> Int32 {
+  self.live_contexts
+}
+
+///|
+/// 存活流数（泄漏观测）。
+pub fn MockAclApi::live_streams(self : MockAclApi) -> Int32 {
+  self.live_streams
+}
+
+///|
+/// 存活模型数（泄漏观测）。
+pub fn MockAclApi::live_models(self : MockAclApi) -> Int32 {
+  self.live_models
+}
+
+///|
+/// 存活数据集数（泄漏观测）。
+pub fn MockAclApi::live_datasets(self : MockAclApi) -> Int32 {
+  self.live_datasets
+}
+
+///|
+/// 存活数据缓冲数（泄漏观测）。
+pub fn MockAclApi::live_buffers(self : MockAclApi) -> Int32 {
+  self.live_buffers
 }

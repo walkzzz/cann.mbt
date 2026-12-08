@@ -15,8 +15,10 @@ pub struct Cann[Api] {
   device_id : Int32
   context : @core.ContextHandle
   stream : @core.StreamHandle
+  mut closed : Bool
 }
 pub fn[Api : @core.AclApi] Cann::close(Self[Api]) -> Unit raise @core.CannError
+pub fn[Api] Cann::is_closed(Self[Api]) -> Bool
 pub fn[Api : @core.AclApi] Cann::open(Api, Int32) -> Self[Api] raise @core.CannError
 pub fn[Api : @core.AclApi] Cann::sync(Self[Api]) -> Unit raise @core.CannError
 

@@ -110,7 +110,7 @@ options(
 
 3. 运行环境需已安装昇腾 NPU 驱动并配置 `LD_LIBRARY_PATH`（Linux）/ `PATH`（Windows）。
 
-无昇腾硬件时使用 `@mock.MockAclApi` 即可完成全部开发与测试。
+无昇腾硬件时使用 `@mock.MockAclApi` 即可完成全部开发与测试（含故障注入与资源泄漏断言）。**mock 绿灯只证明 mock 语义下正确，不等于真机可用**；真机需自行冒烟，见 [融合评审报告](docs/fusion-review-0.1.1.md)。
 
 ## 工程质量门禁
 
@@ -124,7 +124,7 @@ moon test   --target all --warn-list +73 --deny-warn
 moon info   --target all
 ```
 
-- 四后端各 20 测试全通过，共 80 测试；严格模式 `--warn-list +73 --deny-warn` 零警告零错误
+- 四后端各 34 测试全通过，共 136 测试；严格模式 `--warn-list +73 --deny-warn` 零警告零错误
 - 接口漂移检查：`moon info` 产物纳入版本控制，CI `git diff --exit-code` 阻断未提交的接口变更
 - `moon run cmd/main --target native` 恒等推理示例冒烟通过
 - GitHub Pages 演示页由 `pages.yml` 构建 `playground.js` 并部署

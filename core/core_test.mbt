@@ -32,3 +32,47 @@ test "core: 句柄 make 与 raw 往返" {
   let handle = @core.DevicePtrHandle::make(7L)
   assert_eq(handle.raw, 7L)
 }
+
+///|
+test "core: numel_checked 拒绝溢出与非法维度" {
+  assert_eq(@core.numel_checked([2L, 3L, 4L]), 24L)
+  let overflow = try {
+    ignore(@core.numel_checked([4611686018427387904L, 4L]))
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(overflow)
+  let negative = try {
+    ignore(@core.numel_checked([1L, 0L]))
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(negative)
+}
+
+///|
+test "core: DType 全量 to_acl / from_acl / element_size" {
+  let cases : Array[(@core.DType, Int32, Int32)] = [
+    (Float, 0, 4),
+    (Float16, 1, 2),
+    (Int8, 2, 1),
+    (Int32, 3, 4),
+    (UInt8, 4, 1),
+    (Int16, 6, 2),
+    (UInt16, 7, 2),
+    (UInt32, 8, 4),
+    (Int64, 9, 8),
+    (UInt64, 10, 8),
+    (Double, 11, 8),
+    (Bool, 12, 1),
+    (BFloat16, 27, 2),
+  ]
+  for case in cases {
+    let (dtype, code, size) = case
+    assert_eq(dtype.to_acl(), code)
+    assert_eq(dtype.element_size(), size)
+    assert_true(@core.DType::from_acl(code) is Some(_))
+  }
+}

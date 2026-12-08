@@ -31,3 +31,20 @@ test "张量维度非法报错" {
   }
   assert_eq(result, "error")
 }
+
+///|
+test "形状乘积溢出被拒绝" {
+  let failed = try {
+    ignore(
+      @tensor.Tensor::from_bytes(
+        Float,
+        [4611686018427387904L, 4L],
+        Bytes::make(0, b'\x00'),
+      ),
+    )
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(failed)
+}

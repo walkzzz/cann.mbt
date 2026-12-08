@@ -116,3 +116,182 @@ test "execute 中途失败回滚后可复用" {
   model.unload()
   cann.close()
 }
+
+///|
+/// 泄漏判据：设备内存 / 数据集 / 数据缓冲三项归零。
+fn assert_no_leak(mock : @mock.MockAclApi) -> Unit raise {
+  assert_eq(mock.live_device_allocs(), 0)
+  assert_eq(mock.live_datasets(), 0)
+  assert_eq(mock.live_buffers(), 0)
+}
+
+///|
+test "open 在创建流失败时回滚上下文并 finalize" {
+  let mock = @mock.MockAclApi::new()
+  mock.set_fail_at(4)
+  let failed = try {
+    ignore(@runtime.Cann::open(mock, 0))
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(failed)
+  assert_eq(mock.init_calls(), 1)
+  assert_eq(mock.finalize_calls(), 1)
+  assert_eq(mock.live_contexts(), 0)
+  assert_eq(mock.live_streams(), 0)
+}
+
+///|
+test "close 在销毁流失败时仍释放上下文并 finalize" {
+  let mock = @mock.MockAclApi::new()
+  let cann = @runtime.Cann::open(mock, 0)
+  mock.reset_call_count()
+  mock.set_fail_at(1)
+  let failed = try {
+    cann.close()
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(failed)
+  assert_eq(mock.finalize_calls(), 1)
+  assert_eq(mock.live_contexts(), 0)
+  assert_true(cann.is_closed())
+}
+
+///|
+test "close 幂等：重复调用不再触碰 ACL" {
+  let mock = @mock.MockAclApi::new()
+  let cann = @runtime.Cann::open(mock, 0)
+  cann.close()
+  let calls = mock.finalize_calls()
+  cann.close()
+  assert_eq(mock.finalize_calls(), calls)
+}
+
+///|
+test "unload 在销毁描述失败时仍卸载模型" {
+  let mock = @mock.MockAclApi::new()
+  let cann = @runtime.Cann::open(mock, 0)
+  let model = @runtime.Model::load(cann, "identity.om")
+  mock.reset_call_count()
+  mock.set_fail_at(1)
+  let failed = try {
+    model.unload()
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(failed)
+  assert_eq(mock.live_models(), 0)
+  cann.close()
+}
+
+///|
+test "execute 在任意注入点失败均不泄漏资源" {
+  let mut k = 1
+  while k <= 9 {
+    let mock = @mock.MockAclApi::new()
+    let cann = @runtime.Cann::open(mock, 0)
+    let model = @runtime.Model::load(cann, "identity.om")
+    mock.reset_call_count()
+    mock.set_fail_at(k)
+    let failed = try {
+      ignore(model.execute(cann, [make_input()]))
+      false
+    } catch {
+      _ => true
+    }
+    ignore(failed)
+    assert_no_leak(mock)
+    mock.set_fail_at(0)
+    model.unload()
+    cann.close()
+    k = k + 1
+  }
+}
+
+///|
+test "短输入按零填充，不把未初始化显存当数据" {
+  let mock = @mock.MockAclApi::new()
+  let cann = @runtime.Cann::open(mock, 0)
+  let model = @runtime.Model::load(cann, "identity.om")
+  let short = Bytes::make(8, b'\xff')
+  let outputs = model.execute(cann, [short])
+  assert_eq(outputs[0].length(), 16)
+  for i in 0..<8 {
+    assert_eq(outputs[0][i], b'\xff')
+  }
+  for i in 8..<16 {
+    assert_eq(outputs[0][i], b'\x00')
+  }
+  model.unload()
+  cann.close()
+}
+
+///|
+test "会话关闭后执行被拒绝" {
+  let mock = @mock.MockAclApi::new()
+  let cann = @runtime.Cann::open(mock, 0)
+  let model = @runtime.Model::load(cann, "identity.om")
+  cann.close()
+  let failed = try {
+    ignore(model.execute(cann, [make_input()]))
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(failed)
+}
+
+///|
+test "清理阶段失败必须上抛，不得静默泄漏" {
+  let mock = @mock.MockAclApi::new()
+  let cann = @runtime.Cann::open(mock, 0)
+  let model = @runtime.Model::load(cann, "identity.om")
+  mock.reset_call_count()
+  mock.set_fail_at(10)
+  let failed = try {
+    ignore(model.execute(cann, [make_input()]))
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(failed)
+  model.unload()
+  cann.close()
+}
+
+///|
+test "open 在 set_device 失败时 finalize 且不建上下文" {
+  let mock = @mock.MockAclApi::new()
+  mock.set_fail_at(2)
+  let failed = try {
+    ignore(@runtime.Cann::open(mock, 0))
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(failed)
+  assert_eq(mock.init_calls(), 1)
+  assert_eq(mock.finalize_calls(), 1)
+  assert_eq(mock.live_contexts(), 0)
+  assert_eq(mock.live_streams(), 0)
+}
+
+///|
+test "open 在创建上下文失败时 finalize 且不建流" {
+  let mock = @mock.MockAclApi::new()
+  mock.set_fail_at(3)
+  let failed = try {
+    ignore(@runtime.Cann::open(mock, 0))
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(failed)
+  assert_eq(mock.finalize_calls(), 1)
+  assert_eq(mock.live_contexts(), 0)
+  assert_eq(mock.live_streams(), 0)
+}

@@ -101,14 +101,16 @@ CI：`.github/workflows/stable_check.yml`（quality：fmt/check/接口漂移/bui
 
 ### 测试与门禁
 
-四后端（wasm / wasm-gc / js / native）各 20 测试，共 80：
+四后端（wasm / wasm-gc / js / native）各 34 测试，共 136：
 
 | 包 | 黑盒 | 白盒 |
 |---|---|---|
-| core | 4 | 1 |
+| core | 6 | 2 |
 | mock | 5 | — |
-| runtime | 7 | — |
-| tensor | 3 | — |
+| runtime | 17 | — |
+| tensor | 4 | — |
+
+mock 后端的观测接口（`live_*` / `init_calls` / `finalize_calls` / `set_fail_at` / `reset_call_count`）是**测试基础设施**，不要在生产路径使用；`aclrtMalloc` 以 `0xCD` 毒化模拟真机未初始化显存。
 
 ```bash
 moon fmt    --check

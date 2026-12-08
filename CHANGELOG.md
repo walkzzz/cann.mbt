@@ -1,0 +1,39 @@
+# Changelog
+
+本项目所有显著变更记录于此，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
+
+## [0.1.1] - 2026-12-08
+
+按 `software-cybernetics-fusion` v1.3 做融合评审与迭代：先让资源状态可观测，再用故障注入定位，最后修复。
+
+### Fixed — 资源生命周期（4 项）
+
+- **清理失败被静默忽略**：`Model::cleanup_execution` 原先对数据集/数据缓冲/设备内存的释放全部 `ignore(...)`，任一释放失败即静默泄漏且调用方仍收到成功。现改为返回首个非 0 状态码，成功路径 `check_acl` 上抛，失败路径（`errdefer`）显式 best-effort。
+- **`Cann::close` 首步失败即短路**：`aclrtDestroyStream` 失败时上下文未销毁、`aclFinalize` 未调用。现四个释放步骤逐一尝试，全部执行后抛首个错误码。
+- **`Model::unload` 同类短路**：`aclmdlDestroyDesc` 失败时模型不卸载。现两步均执行。
+- **`close` 非幂等 / 关闭后仍可推理**：新增 `closed` 守卫与 `Cann::is_closed()`，重复 `close` 为空操作，`execute` 拒绝已关闭会话。
+
+### Fixed — 形状与数据（2 项）
+
+- **形状乘积溢出未检查**：`numel` 对 Int64 乘法无溢出保护，`[2^62, 4]` 会回绕为 0，使 `Tensor::from_bytes` 接受"巨大形状 + 0 字节"。新增 `core.numel_checked`（逐维 `total > MAX/dim` 校验），`Tensor` 改用该函数并对 `numel × element_size` 二次校验。
+- **短输入使用未初始化显存**：输入短于模型声明长度时，缓冲区尾部是 `aclrtMalloc` 的残留内容，推理结果不确定。现 `aclrtMemcpy` 前先 `aclrtMemset(0)`，短输入按零填充。
+
+### Added — 可观测性（测试基础设施）
+
+- mock 后端新增存活计数：`live_device_allocs / live_datasets / live_buffers / live_contexts / live_streams / live_models`，以及 `init_calls / finalize_calls`。
+- mock 支持按调用序号注入错误：`set_fail_at(n)` + `reset_call_count()`，用于失败点全扫描。
+- `aclrtMalloc` 由零填充改为 `0xCD` 毒化，模拟真机未初始化显存（否则上述短输入缺陷不可见）。
+
+### Tests
+
+- 测试从 20 → **34**（四后端各 34，共 136）：新增溢出校验、open 三个失败点回滚、close 部分失败与幂等、unload 部分失败、execute 全失败点泄漏扫描、短输入零填充、关闭后拒绝执行、DType 全量往返、已知 ACL 错误码文案。
+- 覆盖率 **427/699 = 61.1%**；剔除 native-only FFI、示例与 playground 后可测面 **85.2%**。
+
+### Docs
+
+- 新增 `docs/fusion-review-0.1.1.md`：七域本体校准、四问闸门与三分类、D1–D6 缺陷台账、控制卡、20 分制评分（13/20）、L1–L5 与路线图、最小证据包、框架自演进记录（FCR-C1/C2 观察中）。
+- README / README.mbt.md / AGENTS.md / docs/index.html 同步测试数与"mock 绿灯 ≠ 真机可用"的适用域声明。
+
+## [0.1.0] - 2026-11-30
+
+- 首个版本：7 包（core / mock / acl / runtime / tensor / cmd / playground），AscendCL 设备、上下文、流、内存、OM 模型加载与推理，Mock 后端恒等模型，Tensor 工具，四目标构建与 CI 矩阵。

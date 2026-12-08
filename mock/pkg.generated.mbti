@@ -19,13 +19,33 @@ pub(all) struct MockAclApi {
   mut current_device : Int32
   mut next_ptr : Int64
   mut next_id : Int64
+  mut init_calls : Int32
+  mut finalize_calls : Int32
+  mut call_count : Int32
+  mut fail_at : Int32
+  mut live_allocs : Int32
+  mut live_contexts : Int32
+  mut live_streams : Int32
+  mut live_models : Int32
+  mut live_datasets : Int32
+  mut live_buffers : Int32
   device_memory : Map[Int64, FixedArray[Byte]]
   loaded_models : Map[UInt32, Bool]
   dataset_buffers : Map[Int64, Array[Int64]]
   buffer_ptrs : Map[Int64, Int64]
   buffer_sizes : Map[Int64, Int64]
 }
+pub fn MockAclApi::finalize_calls(Self) -> Int32
+pub fn MockAclApi::init_calls(Self) -> Int32
+pub fn MockAclApi::live_buffers(Self) -> Int32
+pub fn MockAclApi::live_contexts(Self) -> Int32
+pub fn MockAclApi::live_datasets(Self) -> Int32
+pub fn MockAclApi::live_device_allocs(Self) -> Int32
+pub fn MockAclApi::live_models(Self) -> Int32
+pub fn MockAclApi::live_streams(Self) -> Int32
 pub fn MockAclApi::new() -> Self
+pub fn MockAclApi::reset_call_count(Self) -> Unit
+pub fn MockAclApi::set_fail_at(Self, Int32) -> Unit
 pub fn MockAclApi::set_fail_next(Self, Int32) -> Unit
 pub impl @core.AclApi for MockAclApi
 

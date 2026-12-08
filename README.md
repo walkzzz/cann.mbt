@@ -7,7 +7,7 @@
 
 MoonBit 华为昇腾 CANN 绑定：通过 AscendCL（ACL）C API 驱动昇腾 NPU —— 设备/上下文/流管理、设备内存、OM 模型加载与推理；内置纯 MoonBit Mock 后端（无硬件即可全流程开发与测试）与 Tensor 工具。
 
-**[在线演示](https://walkzzz.github.io/cann.mbt/)** · **[模块文档 README.mbt.md](README.mbt.md)** · **[项目申报书](hackathon2026_cann_proposal.md)** · **[技术方案](MoonBit对接华为昇腾CANN绑定方案.md)**
+**[在线演示](https://walkzzz.github.io/cann.mbt/)** · **[模块文档 README.mbt.md](README.mbt.md)** · **[项目申报书](hackathon2026_cann_proposal.md)** · **[技术方案](MoonBit对接华为昇腾CANN绑定方案.md)** · **[路线图](ROADMAP.md)** · **[融合评审](docs/fusion-review-0.1.1.md)** · **[CI/CD](docs/ci-cd.md)**
 
 ## 特性
 

@@ -26,7 +26,7 @@
 | 活动域 | 对象 | 现有制品/证据 | 缺口 |
 |---|---|---|---|
 | 需求与领域 | AscendCL 调用面、消费方（MoonBit 应用）、"无硬件可开发"这一使命 | README 场景说明、`moon.mod` 元数据、API trait | 无质量属性场景（延迟/吞吐/内存上限）、无验收准则、无消费方画像 |
-| 架构与规格 | 后端抽象 `AclApi`（38 方法）、前后端分层、故障域 | `core/acl_api.mbt` 契约、AGENTS §包结构、依赖拓扑 | 无 ADR（为何 trait 而非泛型 direct FFI）、无版本兼容策略 |
+| 架构与规格 | 后端抽象 `AclApi`（37 方法）、前后端分层、故障域 | `core/acl_api.mbt` 契约、AGENTS §包结构、依赖拓扑 | 无 ADR（为何 trait 而非泛型 direct FFI）、无版本兼容策略 |
 | 设计与实现 | 7 包、2,033 行 `.mbt`、句柄以 Int64 穿透 FFI | 源码、`.mbti` 入库、`cann_stub.c` 适配层 | 无并发模型声明（ACL 上下文非线程安全，未写） |
 | 测试与 V&V | 黑盒/白盒测试、故障注入、覆盖率 | 34 测试 × 4 后端、`set_fail_next`/`set_fail_at`、覆盖率报告 | 无真机冒烟、无变异测试、无属性测试 |
 | 构建与发布 | 四目标构建、CI 矩阵、Pages | `stable_check.yml`（3 OS × 4 后端）、`pages.yml` | 无版本标签、无 SBOM、无产物 provenance |

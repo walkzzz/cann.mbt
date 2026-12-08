@@ -6,17 +6,17 @@
 - 方向：基础库 / AI 算力基础设施绑定
 - 仓库：https://github.com/walkzzz/cann.mbt
 - 在线演示：https://walkzzz.github.io/cann.mbt/（浏览器内 mock 推理，无后端）
-- 版本：v0.1.0；mooncakes 已发布（模块名 `walkzzz/cann`，2026-12-03 发布验证）
+- 版本：v0.1.1（仓库）；mooncakes 已发布 v0.1.0（模块名 `walkzzz/cann`，2026-12-03 验证），0.1.1 待发布
 - 许可证：Apache-2.0；ACL 常量与错误码语义核对自 CANN 官方头文件（acl_base.h /
   acl_rt.h / acl_mdl.h），未复制任何上游代码，绑定层全部自研
-- 当前提交：main 分支 HEAD（2026-12-03，含 CI/Pages/申报书）
+- 当前提交：main 分支 HEAD（2026-12-08，0.1.1 可靠性迭代与 CI 门禁已合入）
 
 **项目简介**
 
 cann 是 MoonBit 对华为昇腾 CANN（AscendCL）的首个绑定：一套 `pub(open) trait AclApi`
-（38 方法）抽象 AscendCL 全流程——设备/上下文/流、设备内存、OM 模型加载与推理，
+（37 方法）抽象 AscendCL 全流程——设备/上下文/流、设备内存、OM 模型加载与推理，
 泛型分发纯 MoonBit Mock 后端与 extern "C" 本机后端。无昇腾硬件即可用 Mock 完成
-全部开发、测试与 CI（四后端各 20 测试），换上 `NativeAclApi` 即直连昇腾 NPU。
+全部开发、测试与 CI（四后端各 34 测试，共 136），换上 `NativeAclApi` 即直连昇腾 NPU。
 
 **生态空白核实**
 
@@ -35,7 +35,7 @@ cann 是 MoonBit 对华为昇腾 CANN（AscendCL）的首个绑定：一套 `pub
 - 类型安全：句柄类型（Device/Context/Stream/ModelDesc/Dataset/DataBuffer）各自成
   类型，`pub(all) suberror CannError` 统一错误，21 个 ACL 状态码带中文描述
 - 工程完备：errdefer 失败逆序回滚、四后端严格门禁（`--warn-list +73 --deny-warn`
-  零警告）、接口漂移检查（`moon info` + CI `git diff --exit-code`）
+  零警告）、接口漂移检查（`moon info` + CI `git diff --exit-code`）、资源生命周期失败路径显式上抛（close/unload 不短路）、`numel` 溢出校验与短输入零填充
 
 **五个使用场景**
 
@@ -51,7 +51,7 @@ cann 是 MoonBit 对华为昇腾 CANN（AscendCL）的首个绑定：一套 `pub
 分层架构（线性无环，core 零依赖）：
 
 ```
-core（零依赖：CannError / 21 ACL 状态码 / DType(13) / 形状 / 6 句柄 / pub(open) trait AclApi 38 方法）
+core（零依赖：CannError / 21 ACL 状态码 / DType(13) / 形状 / 6 句柄 / pub(open) trait AclApi 37 方法）
   ↑
 mock（纯 MoonBit 恒等模型 + set_fail_next 错误注入）   acl（extern "C" 直连 libascendcl + cann_stub.c 胶水，仅 native）
   ↑                                                      ↑
@@ -80,13 +80,32 @@ tensor（DType + 形状 + 字节负载，构造校验 numel × element_size） �
 moon fmt    --check
 moon check  --target all --warn-list +73 --deny-warn
 moon build  --target all --warn-list +73 --deny-warn
-moon test   --target all --warn-list +73 --deny-warn   # 20 × 4 = 80
+moon test   --target all --warn-list +73 --deny-warn   # 34 × 4 = 136
 moon info   --target all                               # 接口漂移检查
 moon run cmd/main --target native                      # mock 恒等推理冒烟
+node scripts/check_consistency.mjs                     # 文档数字复算（版本/方法数/用例数/包数）
+node scripts/check_playground.mjs                      # Pages 产物导出面与版本
 ```
 
-- CI：三 OS × 四后端测试矩阵 + 质量作业（格式/静态检查/接口漂移/构建/示例冒烟/
-  playground 产物），Pages 工作流自动部署演示页
+- CI：三 OS × 四后端测试矩阵（debug 与 release 各一轮）+ 质量作业（格式/文档数字一致性/
+  静态检查/接口漂移/构建/示例冒烟/Playground 导出面与版本），Pages 部署前复用同一道语义校验
+
+**可靠性迭代（v0.1.1，2026-12-08）**
+
+按「先造可观测状态 → 故障注入定位 → 修复 → 复验」推进，不扩 API 面：
+
+| 缺陷 | 后果 | 修复 |
+|---|---|---|
+| D1 形状乘积溢出 | `[2^62,4]` 回绕为 0，接受「巨大形状 + 0 字节」 | `numel_checked` 逐维校验 + 乘积二次校验 |
+| D2 清理失败静默 | 释放失败仍返回成功，资源泄漏 | 返回首个错误码并在成功路径上抛 |
+| D3/D4 close、unload 短路 | 首步失败即跳过后续释放 | 四步/两步逐一尝试后抛首个错误 |
+| D5 短输入读未初始化显存 | 推理结果不确定 | `aclrtMemcpy` 前 `aclrtMemset(0)` |
+| D6 close 非幂等 | 关闭后仍可 `execute` | `closed` 守卫 + `is_closed()` |
+
+- 测试 20 → 34（四后端 136），故障注入覆盖执行期 9 个可失败点与清理期失败
+- 覆盖率 427/699 = 61.1%；剔除 native-only FFI、示例与 playground 后可测面 85.2%
+- 独立评审 13/20（`docs/fusion-review-0.1.1.md`）；三项未落地：需求域质量属性场景、真机冒烟判据、缺陷台账→需求→测试闭环
+- 证据分级：D1/D2 有「修复前红灯」，D3–D6 为先改后测，未冒充「已验证」
 
 **移植边界**
 
@@ -101,8 +120,8 @@ AI 辅助实现、测试、文档与展示页；架构取舍、FFI 事实（经�
 
 **预期交付**
 
-MoonBit 模块 `walkzzz/cann`（7 包）、80 测试、在线交互演示、CI/Pages 工作流、
-技术方案与本文档；后续计划：昇腾真机验证（需硬件环境）、mooncakes 发布、
+MoonBit 模块 `walkzzz/cann`（7 包）、136 测试、在线交互演示、CI/Pages 工作流、
+技术方案与本文档；后续计划：昇腾真机验证（需硬件环境）、0.1.1 发布至 mooncakes、
 dvpp/算子层能力扩展。
 
 > 背景与架构详述见 `MoonBit对接华为昇腾CANN绑定方案.md`；使用文档见 `README.mbt.md`。

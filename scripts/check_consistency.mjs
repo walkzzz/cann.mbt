@@ -52,6 +52,7 @@ for (const doc of [
   "README.mbt.md",
   "AGENTS.md",
   "ROADMAP.md",
+  "hackathon2026_cann_proposal.md",
   "docs/index.html",
 ]) {
   const text = read(doc);

@@ -239,5 +239,22 @@ enum Device {
 
 本项目旨在构建 MoonBit 语言对华为昇腾 CANN 底层库的完整绑定层，填补 MoonBit 生态中 AI 计算能力的空白。在 MoonBit 生态已拥有 3.6 万个库、1.0 RC 版本发布的成熟背景下，昇腾 CANN 绑定仍是无人涉足的空白领域。通过借鉴 Rust 生态成熟的绑定思路，结合 MoonBit 自身的 FFI 能力，实现 MoonBit 开发者对昇腾 NPU 算力的直接调用，为 MoonBit 全栈 AI 应用开发提供底层支撑，助力国产基础软件生态建设。
 
+## 十、实施对照（2026-12-08 实况）
+
+本文前九章为立项期技术路线（规划稿，保留原貌）。实际交付与规划的差异如实登记如下，
+避免读者把规划当作现状：
+
+| 规划（第三~五章） | 实际实现 | 差异原因 |
+|---|---|---|
+| 独立 `cann-ffi` / `cann-sys` / `cann-tensor` / `cann-ml` 四层 | `core` / `mock` / `acl` / `runtime` / `tensor` / `cmd` / `playground` 七包 | MoonBit 的 trait（`AclApi`）已能承担「安全封装 + 后端分发」，无需再造 sys 层；`cann-ml` 属上层应用，不在绑定库职责内 |
+| `pub extern "c" fn aclInit(...) -> Int` 直接裸调 | `pub(open) trait AclApi` 37 方法 + `NativeAclApi` 实现 | 裸 extern 无法在无硬件环境测试；trait 化后同一份 runtime 代码可跑 mock 与真机 |
+| `struct Tensor { data: Pointer, device: Device }` | `Tensor` 持 DType + 形状 + 连续字节，设备内存由 `Model` 的 dataset 生命周期管理 | 指针裸露会破坏「无硬件可测」；当前版本不做零拷贝视图 |
+| 内存池、ONNX 导入、训练、算子（matmul/conv） | 未实现，列入 `ROADMAP.md` M2–M6 | 首个版本只做「同步推理最小闭环」，避免声明未验证能力 |
+| 自动析构释放（类 Drop） | `errdefer` 逆序回滚 + 显式 `close`/`unload`（0.1.1 起幂等且不短路） | MoonBit 无确定性析构钩子，改为显式生命周期 + 失败路径补偿 |
+
+已交付能力与实测口径（2026-12-08）：37 方法 trait、四后端各 34 测试（136）、覆盖率 427/699
+（可测面 85.2%）、CI 13 个 job 全绿、Pages 演示页版本 0.1.1。真机（昇腾）侧未验证——
+所有「正确性」结论的适用域都是 mock 语义，见 `docs/fusion-review-0.1.1.md`。
+
 **内容由AI生成**
 

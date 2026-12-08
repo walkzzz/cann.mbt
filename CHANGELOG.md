@@ -18,6 +18,14 @@
 - `docs/index.html` 写「6 个包」，实测 7（core/mock/acl/runtime/tensor/cmd/playground）。
 - `docs/playground.js` 为 0.1.0 时期的构建产物（96,162B），已用 0.1.1 源码重建（100,552B）并入库。
 
+### Docs — 全量回扫（申报书 / 技术方案 / 评审报告）
+
+- `hackathon2026_cann_proposal.md`：版本 v0.1.0 → v0.1.1（并注明 mooncakes 仍为 0.1.0、0.1.1 待发布）、38 → 37 方法、20 → 34 测试（136）、复现命令补两条 node 门禁、新增「可靠性迭代 D1–D6」表与证据分级说明。
+- `MoonBit对接华为昇腾CANN绑定方案.md`：补「十、实施对照」，逐条登记规划（cann-ffi/cann-sys/cann-tensor/cann-ml、裸 extern、指针式 Tensor、内存池/ONNX）与实际的差异及原因，避免把规划读成现状。
+- `docs/fusion-review-0.1.1.md`：正文「AclApi（38 方法）」改正为 37。
+- `docs/index.html`：文档区补融合评审、CI/CD、路线图三张卡；README 顶部导航同步。
+- `scripts/check_consistency.mjs`：方法数比对范围加入申报书。
+
 ### Changed
 
 - `pages.yml`：启用 `push` 自动部署（按 docs/源码路径过滤）、工具链改用与 `stable_check.yml` 相同的 pinned action、部署前增加产物语义校验与站点文件存在性检查。

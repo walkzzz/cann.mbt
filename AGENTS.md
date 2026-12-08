@@ -56,7 +56,7 @@ You can browse and install extra skills here:
 
 华为昇腾 CANN 的 MoonBit 绑定：AscendCL 设备/上下文/流/内存管理 + OM 模型加载与推理 + Mock 后端 + Tensor 工具。
 
-- 模块名：`walkzzz/cann`，版本 0.1.0，Apache-2.0 许可证
+- 模块名：`walkzzz/cann`，版本 0.1.1，Apache-2.0 许可证
 - moon 工具链：0.1.20261126
 - 本机无 Ascend 硬件与 CANN toolkit：开发/测试用 `@mock.MockAclApi`（纯 MoonBit 恒等模型 + 错误注入）；`@acl.NativeAclApi` 供昇腾设备消费方使用（extern "C" 直连 libascendcl，仅 native 后端）
 
@@ -64,7 +64,7 @@ You can browse and install extra skills here:
 
 ```
 cann.mbt/        # 根包 — 文档入口（cann.mbt）
-├── core/        # 零依赖：CannError + ACL 错误码 + DType + 形状 + 句柄 + pub(open) trait AclApi（38 方法）
+├── core/        # 零依赖：CannError + ACL 错误码 + DType + 形状 + 句柄 + pub(open) trait AclApi（37 方法）
 ├── mock/        # MockAclApi：纯 MoonBit 模拟后端（恒等模型，set_fail_next 错误注入）
 ├── acl/         # NativeAclApi：extern "C" 直连 libascendcl（仅 native；cann_stub.c 适配字符串/dims）
 ├── runtime/     # Cann[Api] / Model[Api] 高层运行时（泛型分发后端，errdefer 失败回滚）
@@ -76,7 +76,7 @@ cann.mbt/        # 根包 — 文档入口（cann.mbt）
 
 依赖拓扑：core（零依赖）← mock / acl / tensor / runtime ← cmd/main / playground，线性无环。
 
-CI：`.github/workflows/stable_check.yml`（quality：fmt/check/接口漂移/build/demo 冒烟/playground 产物 + test：3 OS × 4 后端矩阵）；`.github/workflows/pages.yml`（构建 playground.js 并部署 docs/ 到 GitHub Pages）。
+CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/check/接口漂移/build/demo 冒烟/playground 产物语义 + test：3 OS × 4 后端矩阵）；`.github/workflows/pages.yml`（构建 playground.js、校验导出面与版本后部署 docs/ 到 GitHub Pages）。细节与已知缺口见 `docs/ci-cd.md`；本地钩子 `.githooks/pre-commit` 跑 fmt + check + 一致性。
 
 ### playground 约定
 
@@ -84,7 +84,7 @@ CI：`.github/workflows/stable_check.yml`（quality：fmt/check/接口漂移/bui
 - 字节负载用「码元串」编码：16 个码元（0..255）按序表示 16 字节，避免 JS/MoonBit 边界解析。
 - 修改 `playground/playground.mbt` 后须重跑 `moon build --target js --release playground` 并把
   `_build/js/release/build/playground/playground.js` 复制到 `docs/playground.js`（产物入库，
-  Pages main /docs 模式零构建可用）。
+  Pages main /docs 模式零构建可用），最后跑 `node scripts/check_playground.mjs` 校验导出面与版本。
 
 ### 约定要点
 

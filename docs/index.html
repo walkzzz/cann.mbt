@@ -30,7 +30,7 @@
       <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">昇</span>
         <span class="brand-name">cann</span>
-        <span class="brand-ver" id="version">0.1.0</span>
+        <span class="brand-ver" id="version">0.1.1</span>
       </a>
       <nav class="nav" aria-label="主导航">
         <a href="#features">特性</a>
@@ -54,7 +54,7 @@
         <h1>MoonBit × 昇腾 NPU<br /><span class="grad">全流程推理绑定</span></h1>
         <p class="tagline">一套 API，泛型分发 Mock 与本机后端：设备、内存、模型、推理全覆盖。</p>
         <p class="sub">
-          6 个包覆盖 AscendCL 运行时抽象、纯 MoonBit Mock 后端、extern "C" 本机绑定、
+          7 个包覆盖 AscendCL 运行时抽象、纯 MoonBit Mock 后端、extern "C" 本机绑定、
           高层运行时封装与 Tensor 工具。无昇腾硬件也能用 Mock 完成全部开发与测试，
           右侧演示由编译到 JavaScript 的同一份 MoonBit 在浏览器本地完成。
         </p>
@@ -63,7 +63,7 @@
           <a class="btn ghost" href="#start">快速开始</a>
         </div>
         <ul class="badges" aria-label="项目指标">
-          <li>20 × 4 测试</li>
+          <li>34 × 4 测试</li>
           <li>四后端一致</li>
           <li>0 编译警告</li>
           <li>Apache-2.0</li>
@@ -100,7 +100,7 @@
         <a class="feature" href="https://github.com/walkzzz/cann.mbt/blob/main/core/acl_api.mbt" target="_blank" rel="noreferrer" aria-label="查看 core 包 AclApi 源码">
           <span class="feature-no">01</span>
           <h3>运行时抽象</h3>
-          <p>零依赖 core 包：38 方法 <code>pub(open) trait AclApi</code> 覆盖 AscendCL 设备/上下文/流/内存/模型全流程。</p>
+          <p>零依赖 core 包：37 方法 <code>pub(open) trait AclApi</code> 覆盖 AscendCL 设备/上下文/流/内存/模型全流程。</p>
           <code>core</code>
         </a>
         <a class="feature" href="https://github.com/walkzzz/cann.mbt/blob/main/mock/mock_api.mbt" target="_blank" rel="noreferrer" aria-label="查看 mock 包源码">
@@ -309,7 +309,7 @@ let outputs = model.execute(cann, [input_bytes])</code></pre>
             <tr><th>能力</th><th>包</th><th>主要入口</th></tr>
           </thead>
           <tbody>
-            <tr><td>AscendCL 运行时抽象</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/acl_api.mbt" target="_blank" rel="noreferrer"><code>core</code></a></td><td><code>pub(open) trait AclApi</code>（38 方法）</td></tr>
+            <tr><td>AscendCL 运行时抽象</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/acl_api.mbt" target="_blank" rel="noreferrer"><code>core</code></a></td><td><code>pub(open) trait AclApi</code>（37 方法）</td></tr>
             <tr><td>错误类型与描述</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/cann_error.mbt" target="_blank" rel="noreferrer"><code>core</code></a></td><td><code>CannError</code> · <code>describe_error</code> · <code>check_acl</code></td></tr>
             <tr><td>ACL 状态码表</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/acl_error_codes.mbt" target="_blank" rel="noreferrer"><code>core</code></a></td><td><code>describe_acl_error</code> · 21 个 <code>ACL_ERROR_*</code> 常量</td></tr>
             <tr><td>数据类型</td><td><a class="pkg-link" href="https://github.com/walkzzz/cann.mbt/blob/main/core/dtype.mbt" target="_blank" rel="noreferrer"><code>core</code></a></td><td><code>DType</code> · <code>to_acl</code> / <code>from_acl</code> / <code>element_size</code></td></tr>
@@ -345,7 +345,7 @@ let outputs = model.execute(cann, [input_bytes])</code></pre>
       <div class="quality-notes">
         <p>
           <strong>四后端口径</strong>：core / mock / runtime / tensor 与 cmd/main 在 wasm / wasm-gc / js / native
-          四后端各 20 测试全绿；acl 包仅 native（extern "C" 需 libascendcl）。
+          四后端各 34 测试全绿；acl 包仅 native（extern "C" 需 libascendcl）。
         </p>
         <p>
           <strong>失败回滚</strong>：runtime 层 errdefer 保证 open / load / execute 任一环节失败时，
@@ -402,7 +402,7 @@ let outputs = model.execute(cann, [input_bytes])</code></pre>
         <li><span class="step-no">1</span><p><code>playground/</code> 是 MoonBit 包，用 <code>#export_name</code> 导出版本、恒等推理、错误注入、错误码查询与 DType 表共 5 个非 raise 函数。</p></li>
         <li><span class="step-no">2</span><p><code>moon build --target js --release playground</code> 产出 <code>playground.js</code>，Mock 后端与 runtime 封装一并打包。</p></li>
         <li><span class="step-no">3</span><p>页面通过 ES module 直接 <code>import</code> 该产物，Float32 编解码由浏览器 DataView 完成，所有计算留在本地。</p></li>
-        <li><span class="step-no">4</span><p>行为由 20×4 测试与四后端严格门禁持续守护；昇腾真机接入只需把 <code>MockAclApi</code> 换成 <code>NativeAclApi</code>。</p></li>
+        <li><span class="step-no">4</span><p>行为由 34×4 测试与四后端严格门禁持续守护；昇腾真机接入只需把 <code>MockAclApi</code> 换成 <code>NativeAclApi</code>。</p></li>
       </ol>
     </section>
   </main>

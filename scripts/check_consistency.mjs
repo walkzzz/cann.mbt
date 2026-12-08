@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+// 文档/版本/接口计数一致性门禁。
+//
+// 目的：`version`、`AclApi` 方法数、测试用例数、包数量在多处文档中重复出现
+// （moon.mod / cann.mbt / README / README.mbt.md / AGENTS.md / docs/index.html）。
+// 这些数字没有任何编译期约束，只能靠实测比对来防止漂移。
+//
+// 用法：node scripts/check_consistency.mjs
+// 退出码：0 一致；1 存在漂移（逐条打印 文件:期望/实际）。
+
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, dirname, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(join(root, p), "utf8");
+
+const failures = [];
+const checks = [];
+
+function expectEqual(what, expected, actual, where) {
+  checks.push(what);
+  if (expected !== actual) {
+    failures.push(`${where}: ${what} 期望 ${expected}，实际 ${actual}`);
+  }
+}
+
+function expectAllEqual(what, expected, pairs) {
+  for (const [where, actual] of pairs) expectEqual(what, expected, actual, where);
+}
+
+// 1. 版本号：moon.mod 为唯一权威，其余必须跟随
+const modVersion = read("moon.mod").match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+const codeVersion = read("cann.mbt").match(
+  /pub let version\s*:\s*String\s*=\s*"([^"]+)"/,
+)?.[1];
+const pageVersion = read("docs/index.html").match(/id="version">([^<]+)</)?.[1];
+
+if (!modVersion) failures.push("moon.mod: 未找到 version 字段");
+expectAllEqual("version", modVersion, [
+  ["cann.mbt", codeVersion],
+  ["docs/index.html（首屏徽标）", pageVersion],
+]);
+
+// 2. AclApi 方法数：core/acl_api.mbt 为权威
+const apiSrc = read("core/acl_api.mbt");
+const methodCount = (apiSrc.match(/^\s{2}fn /gm) ?? []).length;
+for (const doc of ["README.md", "README.mbt.md", "AGENTS.md", "docs/index.html"]) {
+  const claimed = [...read(doc).matchAll(/(\d+)\s*方法/g)].map((m) => Number(m[1]));
+  const wrong = claimed.filter((n) => n !== methodCount);
+  checks.push(`${doc}: AclApi 方法数`);
+  if (wrong.length > 0) {
+    failures.push(
+      `${doc}: AclApi 方法数声明 ${wrong.join("/")}，实测 ${methodCount}（core/acl_api.mbt）`,
+    );
+  }
+}
+
+// 3. 测试用例数：统计 *_test.mbt / *_wbtest.mbt 中的 `test "`
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    if (name === "_build" || name === "target" || name === ".git" || name === "node_modules") {
+      continue;
+    }
+    const p = join(dir, name);
+    const st = statSync(p);
+    if (st.isDirectory()) walk(p, out);
+    else if (/(_test|_wbtest)\.mbt$/.test(name)) out.push(p);
+  }
+  return out;
+}
+
+const testFiles = walk(root);
+const testCount = testFiles.reduce(
+  (n, f) => n + (readFileSync(f, "utf8").match(/^test "/gm) ?? []).length,
+  0,
+);
+
+const indexHtml = read("docs/index.html");
+checks.push("docs/index.html: 测试数徽标");
+if (!indexHtml.includes(`${testCount} × 4 测试`)) {
+  failures.push(
+    `docs/index.html: 未找到「${testCount} × 4 测试」徽标（实测用例 ${testCount} 条）`,
+  );
+}
+for (const doc of ["README.md", "README.mbt.md"]) {
+  const text = read(doc);
+  checks.push(`${doc}: 各 N 测试 / 共 4N 测试`);
+  if (!text.includes(`各 ${testCount} 测试`)) {
+    failures.push(`${doc}: 未找到「各 ${testCount} 测试」`);
+  }
+  if (!text.includes(`共 ${testCount * 4} 测试`)) {
+    failures.push(`${doc}: 未找到「共 ${testCount * 4} 测试」`);
+  }
+}
+
+// 4. 包数量：根目录之外、含 moon.pkg 且有 .mbt 源文件的目录
+function countPackages(dir) {
+  let n = 0;
+  for (const name of readdirSync(dir)) {
+    if (name === "_build" || name === "target" || name === ".git") continue;
+    const p = join(dir, name);
+    if (!statSync(p).isDirectory()) continue;
+    const entries = readdirSync(p);
+    if (entries.includes("moon.pkg") && entries.some((e) => e.endsWith(".mbt"))) n++;
+    n += countPackages(p);
+  }
+  return n;
+}
+const pkgCount = countPackages(root);
+const claimedPkg = indexHtml.match(/(\d+)\s*个包/)?.[1];
+expectEqual("包数量", String(pkgCount), claimedPkg, "docs/index.html");
+
+// 输出
+for (const c of checks) console.log(`[check] ${c}`);
+if (failures.length === 0) {
+  console.log(
+    `\n[ok] 版本 ${modVersion}、AclApi ${methodCount} 方法、${testCount} 用例、${pkgCount} 包，文档一致`,
+  );
+} else {
+  console.error(`\n[fail] ${failures.length} 处漂移：`);
+  for (const f of failures) console.error(`  - ${f}`);
+  console.error(
+    `\n提示：数字以源码为准（moon.mod / core/acl_api.mbt / *_test.mbt），文档只做跟随。`,
+  );
+  process.exit(1);
+}

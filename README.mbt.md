@@ -23,7 +23,7 @@ cann.mbt/                          # 模块根
 │   ├── dtype.mbt                  # pub(all) enum DType（13 变体）
 │   ├── shape.mbt                  # numel / validate_dims
 │   ├── handles.mbt                # 6 个句柄类型（DevicePtr/Context/Stream/ModelDesc/Dataset/DataBuffer）
-│   ├── acl_api.mbt                # pub(open) trait AclApi（38 方法）
+│   ├── acl_api.mbt                # pub(open) trait AclApi（37 方法）
 │   ├── core_test.mbt              # 黑盒测试（6）
 │   └── core_wbtest.mbt            # 白盒测试（2）
 ├── mock/                          # MockAclApi：纯 MoonBit 模拟后端（依赖 core）

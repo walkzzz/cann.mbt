@@ -2,6 +2,27 @@
 
 本项目所有显著变更记录于此，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [未发布]
+
+### Added — CI/CD 与 Pages 的可验证门禁
+
+- `scripts/check_consistency.mjs`：从源码复算版本号、`AclApi` 方法数、用例数、包数，与 `README.md` / `README.mbt.md` / `AGENTS.md` / `docs/index.html` 逐处比对，不一致即失败；接入 `quality` job 与 `.githooks/pre-commit`。
+- `scripts/check_playground.mjs`：校验 `docs/playground.js` 与本次构建产物的导出面、`docs/app.js` 调用面、版本字面量一致；`quality` 与 `pages` 均调用，产物过期时**不部署**。
+- `docs/ci-cd.md`：流水线、门禁表、Pages 部署与回滚、本地等价命令、四项已知缺口。
+
+### Fixed — 文档与产物漂移（8 处）
+
+- `cann.mbt` 的 `version` 仍为 `0.1.0`（`moon.mod` 已 0.1.1），导致 `cann_version()` 与页面徽标显示旧版本。
+- `AclApi` 方法数在 README / README.mbt.md / AGENTS.md / `docs/index.html` 写 38，实测 37。
+- `docs/index.html` 徽标与正文仍写「20 × 4 测试」「四后端各 20 测试」，实测 34。
+- `docs/index.html` 写「6 个包」，实测 7（core/mock/acl/runtime/tensor/cmd/playground）。
+- `docs/playground.js` 为 0.1.0 时期的构建产物（96,162B），已用 0.1.1 源码重建（100,552B）并入库。
+
+### Changed
+
+- `pages.yml`：启用 `push` 自动部署（按 docs/源码路径过滤）、工具链改用与 `stable_check.yml` 相同的 pinned action、部署前增加产物语义校验与站点文件存在性检查。
+- `.githooks/pre-commit`：由只跑 `moon check` 扩为 `fmt --check` + `check --deny-warn` + 一致性检查。
+
 ## [0.1.1] - 2026-12-08
 
 按 `software-cybernetics-fusion` v1.3 做融合评审与迭代：先让资源状态可观测，再用故障注入定位，最后修复。

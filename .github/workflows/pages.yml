@@ -1,15 +1,20 @@
 name: Pages
 
 on:
-  # 仓库需先在 Settings → Pages 启用（推荐 Actions 模式；docs/playground.js 已入库，
-  # main /docs 分支模式亦可零构建直接生效）。若选择 Actions 模式并希望 push 自动部署，
-  # 取消下面 push 块的注释。
-  # push:
-  #   branches: [main]
-  #   paths:
-  #     - "docs/**"
-  #     - "playground/**"
-  #     - ".github/workflows/pages.yml"
+  # Settings → Pages 需选择 “GitHub Actions” 作为源，本工作流才能真正部署。
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "playground/**"
+      - "core/**"
+      - "mock/**"
+      - "runtime/**"
+      - "tensor/**"
+      - "cann.mbt"
+      - "moon.mod"
+      - "scripts/check_playground.mjs"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -29,24 +34,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install MoonBit + update registry (retry)
-        uses: nick-fields/retry@v3
-        with:
-          timeout_minutes: 10
-          max_attempts: 3
-          retry_wait_seconds: 10
-          command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- latest
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+
+      # 与 stable_check.yml 使用同一个工具链提交，避免两套 CI 编译出不同语义的产物
+      - name: Install MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: moon version
+        run: moon version --all
+
       - name: Build playground (js)
         run: moon build --target js --release playground
+
+      - name: Verify playground semantics (exports + version)
+        run: node scripts/check_playground.mjs
+
       - name: Assemble site
         run: |
           mkdir -p _site
           cp -r docs/. _site/
           cp _build/js/release/build/playground/playground.js _site/playground.js
+          test -f _site/index.html
+          test -f _site/playground.js
           ls -la _site
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -12,7 +12,7 @@ MoonBit 华为昇腾 CANN 绑定：通过 AscendCL（ACL）C API 驱动昇腾 NP
 ## 特性
 
 - **AscendCL 全流程覆盖**：`aclInit` → 设备/上下文/流 → 设备内存（malloc/free/memcpy/memset）→ OM 模型（load/unload/desc/execute）→ 同步
-- **后端抽象** `pub(open) trait AclApi`（38 方法）：一套高层 API，泛型分发 Mock / 本机后端
+- **后端抽象** `pub(open) trait AclApi`（37 方法）：一套高层 API，泛型分发 Mock / 本机后端
 - **Mock 后端** `MockAclApi`：恒等模型（1 输入 1 输出，形状 [1,4] Float32），支持错误注入（`set_fail_next`），四后端（wasm / wasm-gc / js / native）全可用
 - **本机后端** `NativeAclApi`：extern "C" 直连 `libascendcl`（仅 native 后端，需昇腾硬件与 CANN toolkit）
 - **高层封装** `Cann[Api]` / `Model[Api]`：会话生命周期、推理执行、失败自动回滚（errdefer 逆序释放资源）
@@ -126,8 +126,10 @@ moon info   --target all
 
 - 四后端各 34 测试全通过，共 136 测试；严格模式 `--warn-list +73 --deny-warn` 零警告零错误
 - 接口漂移检查：`moon info` 产物纳入版本控制，CI `git diff --exit-code` 阻断未提交的接口变更
+- 文档数字门禁：`node scripts/check_consistency.mjs` 复算版本/方法数/用例数/包数，不一致即红
+- Pages 产物语义门禁：`node scripts/check_playground.mjs` 校验导出面与版本，过期产物不部署
 - `moon run cmd/main --target native` 恒等推理示例冒烟通过
-- GitHub Pages 演示页由 `pages.yml` 构建 `playground.js` 并部署
+- GitHub Pages 演示页由 `pages.yml` 构建 `playground.js` 并部署；流水线细节见 [CI/CD 说明](docs/ci-cd.md)
 
 ## 许可证
 

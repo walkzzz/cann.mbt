@@ -25,6 +25,9 @@ jobs:
       - name: format check
         run: moon fmt --check
 
+      - name: docs consistency (version / API 方法数 / 测试数 / 包数)
+        run: node scripts/check_consistency.mjs
+
       - name: moon check (strict, all targets)
         run: moon check --target all --warn-list +73 --deny-warn
 
@@ -39,10 +42,11 @@ jobs:
       - name: demo smoke (mock identity inference)
         run: moon run cmd/main --target native
 
-      - name: playground js artifact
+      - name: playground js artifact (build + semantics)
         run: |
           moon build --target js --release playground
           test -f _build/js/release/build/playground/playground.js
+          node scripts/check_playground.mjs
 
   test:
     name: test (${{ matrix.os }} / ${{ matrix.target }})

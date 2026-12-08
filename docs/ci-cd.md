@@ -1,0 +1,74 @@
+# CI/CD 与 GitHub Pages
+
+> 适用版本：0.1.1（2026-12-08）。本文描述**实际在跑**的流水线，不描述计划。
+
+## 1. 三处入口
+
+| 入口 | 文件 | 触发 | 作用 |
+|---|---|---|---|
+| 主门禁 | `.github/workflows/stable_check.yml` | push `main` / PR | 静态检查、接口漂移、构建、mock 冒烟、产物语义、3 OS × 4 后端测试 |
+| 页面部署 | `.github/workflows/pages.yml` | push `main`（docs/源码路径）或手动 | 构建 `playground.js` → 校验语义 → 部署 `docs/` 到 Pages |
+| 本地提交 | `.githooks/pre-commit` | `git commit` | `moon fmt --check` + `moon check --deny-warn` + 文档数字一致性 |
+
+启用本地钩子：`git config core.hooksPath .githooks`（仅本机生效，CI 不依赖它）。
+
+## 2. 门禁清单（什么会真正阻断）
+
+`quality` job（单机 ubuntu，约 1–2 分钟）：
+
+| 步骤 | 阻断条件 | 被拦住的真实故障类型 |
+|---|---|---|
+| `moon fmt --check` | 任一 `.mbt` 未格式化 | 提交前忘跑 fmt |
+| `node scripts/check_consistency.mjs` | 版本号、`AclApi` 方法数、用例数、包数四处文档与源码不一致 | **0.1.1 之前的 8 处漂移**：`cann.mbt` 仍写 0.1.0、文档写 38 方法（实为 37）、页面写 20×4 测试（实为 34×4）、页面写 6 个包（实为 7） |
+| `moon check --target all --deny-warn` | 任一后端编译告警 | 未使用变量、废弃 API |
+| `moon info --target all` + `git diff --exit-code` | `.mbti` 与源码不同步 | 改了公共签名没提交接口文件（下游语义断裂） |
+| `moon build --target all --deny-warn` | 构建失败 | native/js/wasm 任一后端坏掉 |
+| `moon run cmd/main --target native` | 演示程序抛错或输出异常 | mock 恒等推理链路回归 |
+| `moon build --target js --release playground` + `node scripts/check_playground.mjs` | `docs/app.js` 依赖的导出缺失；产物版本字面量 ≠ `moon.mod` | **入库的 `docs/playground.js` 过期**（本次修复前它还是 0.1.0 的构建，页面显示旧版本） |
+
+`test` job：`ubuntu / macos / windows` × `wasm / wasm-gc / js / native`，每格跑 debug 与 `--release` 两轮，共 24 个测试格子。任一失败即红。
+
+## 3. 为什么这两条门禁不比字节
+
+`docs/playground.js` 是入库产物（Pages 的零构建兜底）。**不能**用 `git diff --exit-code` 比字节：
+
+- MoonBit 不同版本的 JS 生成器会改缩进、辅助函数名、变量重命名，字节必然不同；
+- 字节门禁会把「升级工具链」误判成「产物过期」，最后被开发者用 `--no-verify` 绕过，门禁失效。
+
+因此 `check_playground.mjs` 只比三件语义：导出符号集合、`app.js` 的调用面、版本字面量。字节差异只打印提示。同理，`check_consistency.mjs` 从源码**数**出方法数与用例数，而不是维护一份数字清单——数字清单本身就会漂移。
+
+## 4. Pages 部署
+
+- 站点源：仓库 `Settings → Pages → Source = GitHub Actions`（**首次必须手动选一次**，否则工作流跑绿也不会有站点）。
+- 构建：`moon build --target js --release playground`，把产物覆盖到 `_site/playground.js`，其余文件来自 `docs/`。
+- 部署前会跑 `check_playground.mjs`：导出面或版本不对就**不部署**，宁可保留旧站也不发一个调用不存在函数的页面。
+- 回滚：Actions 里对上一个成功的 Pages run 点 “Re-run all jobs”，或在 main 上 revert 对应提交后重跑。
+- 本地预览：`moon build --target js --release playground; node scripts/check_playground.mjs`，然后起任意静态服务器指向 `docs/`（直接双击 `index.html` 会因 `file://` 取不到 `playground.js` 的模块语义而失败）。
+
+## 5. 本地等价命令
+
+```bash
+moon fmt --check
+node scripts/check_consistency.mjs
+moon check --target all --warn-list +73 --deny-warn
+moon info --target all && git diff --exit-code
+moon run cmd/main --target native
+moon build --target js --release playground && node scripts/check_playground.mjs
+moon test --target native --warn-list +73 --deny-warn   # 其余三个后端逐个替换 target
+```
+
+## 6. 已知缺口（明确不做的部分）
+
+1. **覆盖率未进 CI**：本机实测 427/699（可测面 85.2%，见 `fusion-review-0.1.1.md` §5），但 GitHub runner 上 `moon coverage` 依赖的 llvm 工具链未验证。没验证过的门禁比没有门禁更危险，因此只保留本地配方，不写进 workflow。补法：先在 ubuntu runner 手动跑通一次，再固化为阈值。
+2. **无真机阶段**：`acl` 包 `supported_targets = "native"`，CI 无昇腾驱动，`libascendcl` 链接与推理无法在 CI 覆盖。真机冒烟是人工步骤，判据见缝合报告 §7。
+3. **文档数字只覆盖 4 类**：版本、方法数、用例数、包数。散文里的定性描述（“全流程”“零依赖”）无法自动校验，只能靠评审。
+4. **`moon update` 仍在 CI 中**：模块零依赖，它只刷新 registry 索引；保留是为了兼容 setup action 的缓存行为，未做精简。
+
+## 7. 改数字时的操作顺序
+
+数字以源码为权威，文档只做跟随：
+
+1. 改源码（`moon.mod` 的 version / `core/acl_api.mbt` 的方法 / `*_test.mbt` 的用例）；
+2. 跑 `node scripts/check_consistency.mjs`，按报错逐处改文档（它会打印期望值与实际值）；
+3. 版本变了还要重建产物：`moon build --target js --release playground` → 覆盖 `docs/playground.js` → `node scripts/check_playground.mjs`；
+4. `moon fmt --check` 后提交。CI 会复算一遍，本地过了但 CI 红了，说明有文件没提交。

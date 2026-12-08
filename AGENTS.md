@@ -71,6 +71,7 @@ cann.mbt/        # 根包 — 文档入口（cann.mbt）
 ├── tensor/      # Tensor：DType + 形状 + 字节负载（构造校验 numel × element_size）
 ├── cmd/main/    # mock 恒等推理可执行示例（moon run cmd/main --target native）
 ├── playground/  # 浏览器演示导出层（js 后端，#export_name 5 函数，pkgtype foreign_library）
+├── scripts/     # 门禁脚本：check_consistency.mjs / check_playground.mjs（CI 与 pre-commit 调用）
 └── docs/        # GitHub Pages 演示页（index.html + app.js + style.css + playground.js 产物入库）
 ```
 

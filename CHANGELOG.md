@@ -55,6 +55,20 @@
 - 新增 `docs/fusion-review-0.1.1.md`：七域本体校准、四问闸门与三分类、D1–D6 缺陷台账、控制卡、20 分制评分（13/20）、L1–L5 与路线图、最小证据包、框架自演进记录（FCR-C1/C2 观察中）。
 - README / README.mbt.md / AGENTS.md / docs/index.html 同步测试数与"mock 绿灯 ≠ 真机可用"的适用域声明。
 
-## [0.1.0] - 2026-11-30
+## [0.1.0] - 2026-12-03
 
-- 首个版本：7 包（core / mock / acl / runtime / tensor / cmd / playground），AscendCL 设备、上下文、流、内存、OM 模型加载与推理，Mock 后端恒等模型，Tensor 工具，四目标构建与 CI 矩阵。
+### Added — 首发
+
+- **AscendCL 全流程绑定**：`pub(open) trait AclApi`（37 方法）覆盖 `aclInit` → 设备/上下文/流 → 设备内存（malloc/free/memcpy/memset）→ OM 模型（load/unload/desc/execute）→ 同步。
+- **双后端**：Mock 后端 `MockAclApi`（纯 MoonBit 恒等模型 + `set_fail_next` 错误注入，wasm / wasm-gc / js / native 四后端全可用）与 Native 后端 `NativeAclApi`（extern "C" 直连 `libascendcl`，仅 native，`cann_stub.c` 胶水最小化 5 处适配）。
+- **高层封装** `Cann[Api]` / `Model[Api]`：会话生命周期、推理执行、失败 errdefer 逆序回滚释放资源。
+- **`Tensor`**：13 种 aclDataType 子集（`DType`）+ 形状 + 连续字节负载，构造时校验 numel × element_size 与字节数一致。
+- **统一错误** `CannError`（`pub(all) suberror`）：21 个 ACL 状态码 + 人类可读中文描述（`describe_error` / `describe_acl_error`）。
+- **Playground 浏览器演示**：js 后端 `#export_name` 5 个非 raise 导出函数（版本 / mock 恒等推理 / 错误注入 / 错误码查询 / DType 表），GitHub Pages 自动部署，页面本地计算无后端。
+
+### Quality
+
+- 四后端（wasm / wasm-gc / js / native）各 20 测试，共 80 全绿。
+- 严格门禁 `--warn-list +73 --deny-warn` 零警告零错误（fmt / check / build / test 五命令复现）。
+- 接口漂移检查：`moon info` 产物入库，CI `git diff --exit-code` 阻断未提交接口变更。
+- CI：3 OS × 4 后端测试矩阵 + 质量作业（格式 / 静态检查 / 接口漂移 / 构建 / 示例冒烟 / playground 产物）。

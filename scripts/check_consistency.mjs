@@ -45,8 +45,21 @@ expectAllEqual("version", modVersion, [
 // 2. AclApi 方法数：core/acl_api.mbt 为权威
 const apiSrc = read("core/acl_api.mbt");
 const methodCount = (apiSrc.match(/^\s{2}fn /gm) ?? []).length;
-for (const doc of ["README.md", "README.mbt.md", "AGENTS.md", "docs/index.html"]) {
-  const claimed = [...read(doc).matchAll(/(\d+)\s*方法/g)].map((m) => Number(m[1]));
+// 只认「描述 AclApi 总量」的数字：ROADMAP 里还有「Host 固定内存 2 方法」这类增量描述，
+// 不能纳入总量比对。判据：数字前后 80 字符内出现 AclApi。
+for (const doc of [
+  "README.md",
+  "README.mbt.md",
+  "AGENTS.md",
+  "ROADMAP.md",
+  "docs/index.html",
+]) {
+  const text = read(doc);
+  const claimed = [];
+  for (const m of text.matchAll(/(\d+)\s*方法/g)) {
+    const window = text.slice(Math.max(0, m.index - 80), m.index + m[0].length + 80);
+    if (/AclApi/.test(window)) claimed.push(Number(m[1]));
+  }
   const wrong = claimed.filter((n) => n !== methodCount);
   checks.push(`${doc}: AclApi 方法数`);
   if (wrong.length > 0) {

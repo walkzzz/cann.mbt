@@ -65,6 +65,13 @@ cmd/main
 | core / mock / runtime / tensor / cmd/main | ✓ | ✓ | ✓ | ✓ |
 | acl（需 libascendcl） | — | — | — | ✓ |
 
+## 安装
+
+```bash
+moon add walkzzz/cann
+moon update
+```
+
 ## 快速开始
 
 ### Mock 后端（无硬件，全后端）

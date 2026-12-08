@@ -6,7 +6,7 @@
 - 方向：基础库 / AI 算力基础设施绑定
 - 仓库：https://github.com/walkzzz/cann.mbt
 - 在线演示：https://walkzzz.github.io/cann.mbt/（浏览器内 mock 推理，无后端）
-- 版本：v0.1.1（仓库）；mooncakes 已发布 v0.1.0（模块名 `walkzzz/cann`，2026-12-03 验证），0.1.1 待发布
+- 版本：v0.1.1；mooncakes 已发布 v0.1.1（模块名 `walkzzz/cann`，2026-12-08 验证；v0.1.0 于 2026-12-03 首发）
 - 许可证：Apache-2.0；ACL 常量与错误码语义核对自 CANN 官方头文件（acl_base.h /
   acl_rt.h / acl_mdl.h），未复制任何上游代码，绑定层全部自研
 - 当前提交：main 分支 HEAD（2026-12-08，0.1.1 可靠性迭代与 CI 门禁已合入）
@@ -121,7 +121,7 @@ AI 辅助实现、测试、文档与展示页；架构取舍、FFI 事实（经�
 **预期交付**
 
 MoonBit 模块 `walkzzz/cann`（7 包）、136 测试、在线交互演示、CI/Pages 工作流、
-技术方案与本文档；后续计划：昇腾真机验证（需硬件环境）、0.1.1 发布至 mooncakes、
-dvpp/算子层能力扩展。
+技术方案与本文档；mooncakes `walkzzz/cann@0.1.1` 已发布。后续计划：昇腾真机验证（需硬件环境）、
+  DVPP/算子层能力扩展（见 `ROADMAP.md` M2–M6）。
 
 > 背景与架构详述见 `MoonBit对接华为昇腾CANN绑定方案.md`；使用文档见 `README.mbt.md`。

@@ -20,7 +20,7 @@
 
 ### Docs — 全量回扫（申报书 / 技术方案 / 评审报告）
 
-- `hackathon2026_cann_proposal.md`：版本 v0.1.0 → v0.1.1（并注明 mooncakes 仍为 0.1.0、0.1.1 待发布）、38 → 37 方法、20 → 34 测试（136）、复现命令补两条 node 门禁、新增「可靠性迭代 D1–D6」表与证据分级说明。
+- `hackathon2026_cann_proposal.md`：版本 v0.1.0 → v0.1.1（发布状态随后更新为 0.1.1）、38 → 37 方法、20 → 34 测试（136）、复现命令补两条 node 门禁、新增「可靠性迭代 D1–D6」表与证据分级说明。
 - `MoonBit对接华为昇腾CANN绑定方案.md`：补「十、实施对照」，逐条登记规划（cann-ffi/cann-sys/cann-tensor/cann-ml、裸 extern、指针式 Tensor、内存池/ONNX）与实际的差异及原因，避免把规划读成现状。
 - `docs/fusion-review-0.1.1.md`：正文「AclApi（38 方法）」改正为 37。
 - `docs/index.html`：文档区补融合评审、CI/CD、路线图三张卡；README 顶部导航同步。
@@ -52,6 +52,10 @@
 - mock 后端新增存活计数：`live_device_allocs / live_datasets / live_buffers / live_contexts / live_streams / live_models`，以及 `init_calls / finalize_calls`。
 - mock 支持按调用序号注入错误：`set_fail_at(n)` + `reset_call_count()`，用于失败点全扫描。
 - `aclrtMalloc` 由零填充改为 `0xCD` 毒化，模拟真机未初始化显存（否则上述短输入缺陷不可见）。
+
+### Release
+
+- mooncakes 已发布 `walkzzz/cann@0.1.1`（2026-12-08，`moon search cann` 显示 0.1.1）。
 
 ### Tests
 

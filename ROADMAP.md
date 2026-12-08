@@ -31,7 +31,7 @@ OM 推理、算子层与 DVPP 能力，再到 AI 框架生态对接，形成可�
 | 算子层 | 无 | aclnn 单算子执行（CANN 8.x）、算子库绑定 |
 | DVPP | 无 | 图像解码/缩放/裁剪预处理管线 |
 | 硬件验证 | 仅 Mock/编译验证 | 真机 OM 推理（ResNet50）+ 性能基线 |
-| 生态 | mooncakes v0.1.0 已发布 | v0.1.1 发布、MoonXi-net 对接示例 |
+| 生态 | mooncakes v0.1.1 已发布 | MoonXi-net 对接示例、下载量跟踪 |
 | 文档 | README/方案/申报书 | API 教程、最佳实践、真机部署指南 |
 
 ---
@@ -61,6 +61,7 @@ OM 推理、算子层与 DVPP 能力，再到 AI 框架生态对接，形成可�
 - [x] 测试 20 → 34（四后端 136）；覆盖率 427/699，可测面 85.2%
 - [x] 新增 `docs/fusion-review-0.1.1.md`（13/20）与 `CHANGELOG.md`
 - [x] CI 增文档数字一致性与 Pages 产物语义门禁（见 `docs/ci-cd.md`）
+- [x] mooncakes `walkzzz/cann@0.1.1` 已发布（2026-12-08，`moon search cann` 验证）
 
 **遗留**：需求域质量属性场景、真机冒烟脚本与判据、缺陷台账→需求→测试闭环（三项未落地）。
 

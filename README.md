@@ -3,7 +3,7 @@
 [![check](https://github.com/walkzzz/cann.mbt/actions/workflows/stable_check.yml/badge.svg)](https://github.com/walkzzz/cann.mbt/actions/workflows/stable_check.yml)
 [![Pages](https://github.com/walkzzz/cann.mbt/actions/workflows/pages.yml/badge.svg)](https://github.com/walkzzz/cann.mbt/actions/workflows/pages.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![mooncakes](https://img.shields.io/badge/mooncakes-walkzzz%2Fcann-orange)](https://mooncakes.io/docs/walkzzz/cann)
+[![mooncakes](https://img.shields.io/badge/mooncakes-v0.1.1-orange)](https://mooncakes.io/docs/walkzzz/cann)
 
 MoonBit 华为昇腾 CANN 绑定：通过 AscendCL（ACL）C API 驱动昇腾 NPU —— 设备/上下文/流管理、设备内存、OM 模型加载与推理；内置纯 MoonBit Mock 后端（无硬件即可全流程开发与测试）与 Tensor 工具。
 

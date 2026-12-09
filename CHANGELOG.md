@@ -12,6 +12,17 @@
 - 新增 4 条用例：`load 后描述已填充：元数据完整可读`、`同一会话两个模型的描述互相独立`、`mock: 空描述在 get_desc 之前读不出输入输出`、`mock: 两个描述互不共享填充状态`。修复前 `moon test --target native` 为 31/34（3 条红），修复后 **38/38**。
 - 证据分级：红灯在 mock 语义下实测；**真机行为未验证**（本机无昇腾硬件）。
 
+### Added — 许可与分发合规（Apache-2.0 §4(a)/(d)）
+
+- 背景：`docs/playground.js`（站点分发的 JS 产物）内含 `moonbitlang/core` 的编译输出，而仓库此前**没有 `NOTICE`**、产物**首行无许可头**——§4(d) 未履行，与 gbz185.mbt 被组委会驳回的第 1 条同一缺陷类。
+- 新增根 `NOTICE`（12,690 B）：分隔线前是适用范围声明与来源记录，之后是 core NOTICE **原文逐字保留**（11,834 B，取自上游 `main`，2026-12-09；为工具链内 `~/.moon/lib/core/NOTICE`（7,992 B）的超集）。
+- 新增 `docs/licenses/`：`Apache-2.0.txt`（= 根 LICENSE，11,358 B）、`NOTICE`（= 根 NOTICE）、`THIRD_PARTY_NOTICES.md`、`README.md`、`notice-source.json`（来源 URL + sha256 + 工具链对照）。
+- 新增 `scripts/license_banner.mjs`：幂等注入/校验/剥离产物许可头；`docs/playground.js` 首行已是许可头（含 SPDX 标识与站点内许可路径）。
+- 新增 `scripts/check_licensing.mjs`（LIC1–LIC9 / **27 条判据**，支持 `--site <dir>`）：接入 `quality` job 的 playground 步骤之后，以及 `pages.yml` 站点装配之后（`--site _site`）。
+- LIC7 的判定方式：不与工具链 NOTICE 逐字比对（runner 的 `latest` 与本地 0.1.20261126 必然不同），改为**校验工具链 NOTICE 提到的每个改编文件路径都被根 NOTICE 覆盖**（当前 16 个路径全覆盖）。
+- 站点侧：`docs/index.html` 页脚增加三个许可链接；README 增加许可与分发条目。
+- 未变：库行为、公开 API、测试数（38）与覆盖率。
+
 ### Added — CI/CD 与 Pages 的可验证门禁
 
 - `scripts/check_consistency.mjs`：从源码复算版本号、`AclApi` 方法数、用例数、包数，与 `README.md` / `README.mbt.md` / `AGENTS.md` / `docs/index.html` 逐处比对，不一致即失败；接入 `quality` job 与 `.githooks/pre-commit`。

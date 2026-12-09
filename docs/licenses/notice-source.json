@@ -1,0 +1,19 @@
+{
+  "component": "moonbitlang/core",
+  "url": "https://raw.githubusercontent.com/moonbitlang/core/main/NOTICE",
+  "fetchedAt": "2026-12-09",
+  "bytes": 11834,
+  "sha256": "f6a6fb81568bdad230b8c066cdead0de7dd5d07c10a2cf990fed0aefee4ef3ce",
+  "lines": 235,
+  "notice": {
+    "file": "NOTICE",
+    "bytes": 12690,
+    "sha256": "3b5cecb1102f4ad2bd9440039da8deca3d4636d47aebec38815edfda59d4c372"
+  },
+  "toolchain": {
+    "path": "~/.moon/lib/core/NOTICE",
+    "bytes": 7992,
+    "sha256": "a20a618afc132a32e340f567fc2fb4296cfbefda7284422b6085afcd394e478d",
+    "note": "工具链内 NOTICE 随工具链版本变化，只用于「改编文件路径覆盖」比对，不做逐字比对。"
+  }
+}

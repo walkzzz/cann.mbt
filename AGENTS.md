@@ -56,7 +56,7 @@ You can browse and install extra skills here:
 
 华为昇腾 CANN 的 MoonBit 绑定：AscendCL 设备/上下文/流/内存管理 + OM 模型加载与推理 + Mock 后端 + Tensor 工具。
 
-- 模块名：`walkzzz/cann`，版本 0.1.1，Apache-2.0 许可证
+- 模块名：`walkzzz/cann`，版本 0.1.2，Apache-2.0 许可证
 - moon 工具链：0.1.20261126
 - 本机无 Ascend 硬件与 CANN toolkit：开发/测试用 `@mock.MockAclApi`（纯 MoonBit 恒等模型 + 错误注入）；`@acl.NativeAclApi` 供昇腾设备消费方使用（extern "C" 直连 libascendcl，仅 native 后端）
 
@@ -102,7 +102,7 @@ CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/
 
 ### 测试与门禁
 
-四后端（wasm / wasm-gc / js / native）各 34 测试，共 136：
+四后端（wasm / wasm-gc / js / native）各 38 测试，共 152：
 
 | 包 | 黑盒 | 白盒 |
 |---|---|---|

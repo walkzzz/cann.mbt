@@ -295,3 +295,37 @@ test "open 在创建上下文失败时 finalize 且不建流" {
   assert_eq(mock.live_contexts(), 0)
   assert_eq(mock.live_streams(), 0)
 }
+
+///|
+test "load 后描述已填充：元数据完整可读" {
+  let mock = @mock.MockAclApi::new()
+  let cann = @runtime.Cann::open(mock, 0)
+  let model = @runtime.Model::load(cann, "identity.om")
+  // 若 load 漏掉 aclmdlGetDesc，这里会是 0 个输入（空描述）
+  assert_eq(model.input_sizes.length(), 1)
+  assert_eq(model.output_sizes.length(), 1)
+  assert_eq(model.input_sizes[0], 16UL)
+  assert_eq(model.output_sizes[0], 16UL)
+  assert_eq(model.input_dims[0], [1L, 4L])
+  assert_eq(model.output_dims[0], [1L, 4L])
+  assert_eq(model.input_dtypes[0], 0)
+  assert_eq(model.output_dtypes[0], 0)
+  model.unload()
+  cann.close()
+}
+
+///|
+test "同一会话两个模型的描述互相独立" {
+  let mock = @mock.MockAclApi::new()
+  let cann = @runtime.Cann::open(mock, 0)
+  let first = @runtime.Model::load(cann, "a.om")
+  let second = @runtime.Model::load(cann, "b.om")
+  assert_eq(second.input_sizes.length(), 1)
+  // 卸载第一个模型不应影响第二个模型的描述与推理
+  first.unload()
+  assert_eq(second.input_sizes.length(), 1)
+  let outputs = second.execute(cann, [make_input()])
+  assert_eq(outputs[0].length(), 16)
+  second.unload()
+  cann.close()
+}

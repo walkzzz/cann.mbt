@@ -80,6 +80,9 @@ pub fn[Api : @core.AclApi] Model::load(
     ignore(api.aclmdl_destroy_desc(desc))
     ignore(api.aclmdl_unload(model_id))
   }
+  // aclmdlCreateDesc 只返回空描述；必须先 aclmdlGetDesc 把模型元数据填进去，
+  // 否则后续 aclmdlGetNumInputs/NumOutputs 恒为 0，推理会静默退化成零输入空跑。
+  @core.check_acl(api.aclmdl_get_desc(desc, model_id))
   Model::from_desc(api, model_id, desc)
 }
 

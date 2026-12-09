@@ -21,4 +21,4 @@
 ///   "walkzzz/cann/runtime",
 /// }
 /// ```
-pub let version : String = "0.1.1"
+pub let version : String = "0.1.2"

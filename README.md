@@ -11,7 +11,7 @@ MoonBit 华为昇腾 CANN 绑定：通过 AscendCL（ACL）C API 驱动昇腾 NP
 
 ## 特性
 
-- **AscendCL 全流程覆盖**：`aclInit` → 设备/上下文/流 → 设备内存（malloc/free/memcpy/memset）→ OM 模型（load/unload/desc/execute）→ 同步
+- **AscendCL 全流程覆盖**：`aclInit` → 设备/上下文/流 → 设备内存（malloc/free/memcpy/memset）→ OM 模型（load/getDesc/unload/desc/execute）→ 同步
 - **后端抽象** `pub(open) trait AclApi`（37 方法）：一套高层 API，泛型分发 Mock / 本机后端
 - **Mock 后端** `MockAclApi`：恒等模型（1 输入 1 输出，形状 [1,4] Float32），支持错误注入（`set_fail_next`），四后端（wasm / wasm-gc / js / native）全可用
 - **本机后端** `NativeAclApi`：extern "C" 直连 `libascendcl`（仅 native 后端，需昇腾硬件与 CANN toolkit）
@@ -131,8 +131,9 @@ moon test   --target all --warn-list +73 --deny-warn
 moon info   --target all
 ```
 
-- 四后端各 34 测试全通过，共 136 测试；严格模式 `--warn-list +73 --deny-warn` 零警告零错误
+- 四后端各 38 测试全通过，共 152 测试；严格模式 `--warn-list +73 --deny-warn` 零警告零错误
 - 接口漂移检查：`moon info` 产物纳入版本控制，CI `git diff --exit-code` 阻断未提交的接口变更
+- 版本状态：源码 `0.1.2`（描述语义修复，见 `CHANGELOG.md`）；mooncakes 已发布 `0.1.1`，`0.1.2` 待维护者 `moon publish`
 - 文档数字门禁：`node scripts/check_consistency.mjs` 复算版本/方法数/用例数/包数，不一致即红
 - Pages 产物语义门禁：`node scripts/check_playground.mjs` 校验导出面与版本，过期产物不部署
 - `moon run cmd/main --target native` 恒等推理示例冒烟通过

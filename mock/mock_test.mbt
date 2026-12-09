@@ -47,3 +47,34 @@ test "mock: 未加载模型执行返回无效模型 id" {
   let output = @core.AclApi::aclmdl_create_dataset(mock)
   assert_eq(@core.AclApi::aclmdl_execute(mock, 1U, input, output), 100011)
 }
+
+///|
+test "mock: 空描述在 get_desc 之前读不出输入输出" {
+  let mock = @mock.MockAclApi::new()
+  let desc = @core.AclApi::aclmdl_create_desc(mock)
+  // aclmdlCreateDesc 返回空描述，此时元数据读不出来
+  assert_eq(@core.AclApi::aclmdl_get_num_inputs(mock, desc), 0L)
+  assert_eq(@core.AclApi::aclmdl_get_num_outputs(mock, desc), 0L)
+  // aclmdlGetDesc 之后才读出恒等模型的 1 输入 1 输出
+  let (load_status, model_id) = @core.AclApi::aclmdl_load_from_file(
+    mock, "identity.om",
+  )
+  assert_eq(load_status, 0)
+  assert_eq(@core.AclApi::aclmdl_get_desc(mock, desc, model_id), 0)
+  assert_eq(@core.AclApi::aclmdl_get_num_inputs(mock, desc), 1L)
+  assert_eq(@core.AclApi::aclmdl_get_num_outputs(mock, desc), 1L)
+}
+
+///|
+test "mock: 两个描述互不共享填充状态" {
+  let mock = @mock.MockAclApi::new()
+  let (load_status, model_id) = @core.AclApi::aclmdl_load_from_file(
+    mock, "identity.om",
+  )
+  assert_eq(load_status, 0)
+  let filled = @core.AclApi::aclmdl_create_desc(mock)
+  let empty = @core.AclApi::aclmdl_create_desc(mock)
+  assert_eq(@core.AclApi::aclmdl_get_desc(mock, filled, model_id), 0)
+  assert_eq(@core.AclApi::aclmdl_get_num_inputs(mock, filled), 1L)
+  assert_eq(@core.AclApi::aclmdl_get_num_inputs(mock, empty), 0L)
+}

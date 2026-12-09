@@ -1,6 +1,6 @@
 # CI/CD 与 GitHub Pages
 
-> 适用版本：0.1.1（2026-12-08）。本文描述**实际在跑**的流水线，不描述计划。
+> 适用版本：0.1.2（2026-12-09）。本文描述**实际在跑**的流水线，不描述计划。
 
 ## 1. 三处入口
 
@@ -59,10 +59,11 @@ moon test --target native --warn-list +73 --deny-warn   # 其余三个后端逐�
 
 ## 6. 已知缺口（明确不做的部分）
 
-1. **覆盖率未进 CI**：本机实测 427/699（可测面 85.2%，见 `fusion-review-0.1.1.md` §5），但 GitHub runner 上 `moon coverage` 依赖的 llvm 工具链未验证。没验证过的门禁比没有门禁更危险，因此只保留本地配方，不写进 workflow。补法：先在 ubuntu runner 手动跑通一次，再固化为阈值。
+1. **覆盖率未进 CI**：本机实测 453/725（可测面 86.0%，见 `fusion-review-0.1.1.md` §12），但 GitHub runner 上 `moon coverage` 依赖的 llvm 工具链未验证。没验证过的门禁比没有门禁更危险，因此只保留本地配方，不写进 workflow。补法：先在 ubuntu runner 手动跑通一次，再固化为阈值。
 2. **无真机阶段**：`acl` 包 `supported_targets = "native"`，CI 无昇腾驱动，`libascendcl` 链接与推理无法在 CI 覆盖。真机冒烟是人工步骤，判据见缝合报告 §7。
 3. **文档数字只覆盖 4 类**：版本、方法数、用例数、包数。散文里的定性描述（“全流程”“零依赖”）无法自动校验，只能靠评审。
-4. **`moon update` 仍在 CI 中**：模块零依赖，它只刷新 registry 索引；保留是为了兼容 setup action 的缓存行为，未做精简。
+4. **分发产物缺版权归属**：`docs/playground.js` 含 MoonBit core 的编译输出，仓库无 `NOTICE`、产物首行无许可头，Apache-2.0 §4(d) 要求分发衍生作品时随附 NOTICE。补法：移植 `gbz185.mbt` 的 `scripts/check_licensing.mjs`（LIC1–LIC9）与 `scripts/license_banner.mjs`，在 `check_pages` 之后加一道闸。
+5. **`moon update` 仍在 CI 中**：模块零依赖，它只刷新 registry 索引；保留是为了兼容 setup action 的缓存行为，未做精简。
 
 ## 7. 改数字时的操作顺序
 

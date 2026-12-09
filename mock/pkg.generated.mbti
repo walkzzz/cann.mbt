@@ -29,6 +29,8 @@ pub(all) struct MockAclApi {
   mut live_models : Int32
   mut live_datasets : Int32
   mut live_buffers : Int32
+  mut next_model_id : UInt32
+  descs_ready : Map[Int64, Bool]
   device_memory : Map[Int64, FixedArray[Byte]]
   loaded_models : Map[UInt32, Bool]
   dataset_buffers : Map[Int64, Array[Int64]]

@@ -6,17 +6,17 @@
 - 方向：基础库 / AI 算力基础设施绑定
 - 仓库：https://github.com/walkzzz/cann.mbt
 - 在线演示：https://walkzzz.github.io/cann.mbt/（浏览器内 mock 推理，无后端）
-- 版本：v0.1.1；mooncakes 已发布 v0.1.1（模块名 `walkzzz/cann`，2026-12-08 验证；v0.1.0 于 2026-12-03 首发）
+- 版本：v0.1.2（描述语义修复，待发布）；mooncakes 已发布 v0.1.1（模块名 `walkzzz/cann`，2026-12-08 验证；v0.1.0 于 2026-12-03 首发）
 - 许可证：Apache-2.0；ACL 常量与错误码语义核对自 CANN 官方头文件（acl_base.h /
   acl_rt.h / acl_mdl.h），未复制任何上游代码，绑定层全部自研
-- 当前提交：main 分支 HEAD（2026-12-08，0.1.1 可靠性迭代与 CI 门禁已合入）
+- 当前提交：main 分支 HEAD（2026-12-09，0.1.2 描述语义修复已合入）
 
 **项目简介**
 
 cann 是 MoonBit 对华为昇腾 CANN（AscendCL）的首个绑定：一套 `pub(open) trait AclApi`
 （37 方法）抽象 AscendCL 全流程——设备/上下文/流、设备内存、OM 模型加载与推理，
 泛型分发纯 MoonBit Mock 后端与 extern "C" 本机后端。无昇腾硬件即可用 Mock 完成
-全部开发、测试与 CI（四后端各 34 测试，共 136），换上 `NativeAclApi` 即直连昇腾 NPU。
+全部开发、测试与 CI（四后端各 38 测试，共 152），换上 `NativeAclApi` 即直连昇腾 NPU。
 
 **生态空白核实**
 
@@ -80,7 +80,7 @@ tensor（DType + 形状 + 字节负载，构造校验 numel × element_size） �
 moon fmt    --check
 moon check  --target all --warn-list +73 --deny-warn
 moon build  --target all --warn-list +73 --deny-warn
-moon test   --target all --warn-list +73 --deny-warn   # 34 × 4 = 136
+moon test   --target all --warn-list +73 --deny-warn   # 38 × 4 = 152
 moon info   --target all                               # 接口漂移检查
 moon run cmd/main --target native                      # mock 恒等推理冒烟
 node scripts/check_consistency.mjs                     # 文档数字复算（版本/方法数/用例数/包数）
@@ -102,8 +102,8 @@ node scripts/check_playground.mjs                      # Pages 产物导出面�
 | D5 短输入读未初始化显存 | 推理结果不确定 | `aclrtMemcpy` 前 `aclrtMemset(0)` |
 | D6 close 非幂等 | 关闭后仍可 `execute` | `closed` 守卫 + `is_closed()` |
 
-- 测试 20 → 34（四后端 136），故障注入覆盖执行期 9 个可失败点与清理期失败
-- 覆盖率 427/699 = 61.1%；剔除 native-only FFI、示例与 playground 后可测面 85.2%
+- 测试 20 → 38（四后端 152），故障注入覆盖执行期 9 个可失败点与清理期失败
+- 覆盖率 453/725 = 62.5%；剔除 native-only FFI、示例与 playground 后可测面 86.0%（453/527）
 - 独立评审 13/20（`docs/fusion-review-0.1.1.md`）；三项未落地：需求域质量属性场景、真机冒烟判据、缺陷台账→需求→测试闭环
 - 证据分级：D1/D2 有「修复前红灯」，D3–D6 为先改后测，未冒充「已验证」
 

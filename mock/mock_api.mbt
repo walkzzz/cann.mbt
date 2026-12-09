@@ -12,6 +12,8 @@ pub const MOCK_OUTPUT_SIZE : UInt64 = 16UL
 /// - `set_fail_next` 注入下一次调用的错误码（仅生效一次）
 /// - 设备内存保存在 `device_memory`（FixedArray[Byte] 模拟）
 /// - `aclmdl_execute` 将输入数据集首缓冲区字节恒等拷贝到输出数据集首缓冲区
+/// - 描述句柄遵守真机语义：`aclmdl_create_desc` 返回空描述，只有 `aclmdl_get_desc` 成功后
+///   才读得出输入输出；未填充时数量恒为 0，尺寸/维度/类型读取返回参数错误
 pub(all) struct MockAclApi {
   /// 注入的下一个错误码（0 表示不注入）
   mut fail_next : Int32
@@ -43,6 +45,10 @@ pub(all) struct MockAclApi {
   mut live_datasets : Int32
   /// 存活数据缓冲数
   mut live_buffers : Int32
+  /// 下一个模拟模型 id（真机上每次 load 返回不同 id）
+  mut next_model_id : UInt32
+  /// 描述填充状态：描述句柄裸值 -> 是否已被 aclmdlGetDesc 填充
+  descs_ready : Map[Int64, Bool]
   /// 设备内存：设备裸指针 -> 字节缓冲
   device_memory : Map[Int64, FixedArray[Byte]]
   /// 已加载模型：模型 id -> 是否已加载
@@ -74,6 +80,8 @@ pub fn MockAclApi::new() -> MockAclApi {
     live_models: 0,
     live_datasets: 0,
     live_buffers: 0,
+    next_model_id: 1U,
+    descs_ready: Map([]),
     device_memory: Map([]),
     loaded_models: Map([]),
     dataset_buffers: Map([]),
@@ -114,6 +122,18 @@ fn MockAclApi::fresh_id(self : MockAclApi) -> Int64 {
   let id = self.next_id
   self.next_id = self.next_id + 1L
   id
+}
+
+///|
+/// 描述是否已被 aclmdlGetDesc 填充；未知句柄一律视为未填充。
+fn MockAclApi::desc_filled(
+  self : MockAclApi,
+  desc : @core.ModelDescHandle,
+) -> Bool {
+  match self.descs_ready.get(desc.raw) {
+    Some(ready) => ready
+    None => false
+  }
 }
 
 ///|
@@ -443,7 +463,8 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_load_from_file(
     return (status, 0U)
   }
   ignore(model_path)
-  let model_id : UInt32 = 1U
+  let model_id = self.next_model_id
+  self.next_model_id = self.next_model_id + 1U
   self.loaded_models.set(model_id, true)
   self.live_models = self.live_models + 1
   (0, model_id)
@@ -471,8 +492,10 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_unload(
 
 ///|
 pub impl @core.AclApi for MockAclApi with fn aclmdl_create_desc(self) -> @core.ModelDescHandle {
-  ignore(self)
-  @core.ModelDescHandle::make(1L)
+  // 真机语义：aclmdlCreateDesc 只分配一个空描述，不含任何元数据。
+  let id = self.fresh_id()
+  self.descs_ready.set(id, false)
+  @core.ModelDescHandle::make(id)
 }
 
 ///|
@@ -480,8 +503,12 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_destroy_desc(
   self,
   desc : @core.ModelDescHandle,
 ) -> Int32 {
-  ignore(desc)
-  self.take_fail()
+  let status = self.take_fail()
+  if status != 0 {
+    return status
+  }
+  ignore(self.descs_ready.remove(desc.raw))
+  0
 }
 
 ///|
@@ -494,8 +521,9 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_desc(
   if status != 0 {
     return status
   }
-  ignore(desc)
   if self.loaded_models.contains(model_id) {
+    // 真机语义：只有 aclmdlGetDesc 成功后，模型元数据才进入描述。
+    self.descs_ready.set(desc.raw, true)
     0
   } else {
     100011
@@ -507,9 +535,12 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_num_inputs(
   self,
   desc : @core.ModelDescHandle,
 ) -> Int64 {
-  ignore(self)
   ignore(desc)
-  1L
+  if self.desc_filled(desc) {
+    1L
+  } else {
+    0L
+  }
 }
 
 ///|
@@ -517,9 +548,12 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_num_outputs(
   self,
   desc : @core.ModelDescHandle,
 ) -> Int64 {
-  ignore(self)
   ignore(desc)
-  1L
+  if self.desc_filled(desc) {
+    1L
+  } else {
+    0L
+  }
 }
 
 ///|
@@ -528,9 +562,8 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_input_size_by_index(
   desc : @core.ModelDescHandle,
   index : Int64,
 ) -> UInt64 {
-  ignore(self)
   ignore(desc)
-  if index == 0L {
+  if self.desc_filled(desc) && index == 0L {
     MOCK_INPUT_SIZE
   } else {
     0UL
@@ -543,9 +576,8 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_output_size_by_index(
   desc : @core.ModelDescHandle,
   index : Int64,
 ) -> UInt64 {
-  ignore(self)
   ignore(desc)
-  if index == 0L {
+  if self.desc_filled(desc) && index == 0L {
     MOCK_OUTPUT_SIZE
   } else {
     0UL
@@ -563,7 +595,9 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_input_dims(
     return (status, [])
   }
   ignore(desc)
-  if index == 0L {
+  if !self.desc_filled(desc) {
+    (100000, [])
+  } else if index == 0L {
     (0, [1L, 4L])
   } else {
     (100000, [])
@@ -581,7 +615,9 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_output_dims(
     return (status, [])
   }
   ignore(desc)
-  if index == 0L {
+  if !self.desc_filled(desc) {
+    (100000, [])
+  } else if index == 0L {
     (0, [1L, 4L])
   } else {
     (100000, [])
@@ -594,10 +630,13 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_input_data_type(
   desc : @core.ModelDescHandle,
   index : Int64,
 ) -> Int32 {
-  ignore(self)
   ignore(desc)
   ignore(index)
-  0
+  if self.desc_filled(desc) {
+    0
+  } else {
+    100000
+  }
 }
 
 ///|
@@ -606,10 +645,13 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_output_data_type(
   desc : @core.ModelDescHandle,
   index : Int64,
 ) -> Int32 {
-  ignore(self)
   ignore(desc)
   ignore(index)
-  0
+  if self.desc_filled(desc) {
+    0
+  } else {
+    100000
+  }
 }
 
 ///|

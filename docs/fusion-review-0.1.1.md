@@ -215,3 +215,30 @@ moon info; git diff --exit-code       # 接口漂移应为空
 ```
 
 > 注：`moon` 把 "Finished" 写 stderr，PowerShell 下 `$LASTEXITCODE` 可能假失败；判据看输出行的 `passed/failed` 与 `failed: 0`。
+
+## 12. 复审追加（0.1.2）：D7–D8
+
+> 触发：0.1.1 上线后按「先造传感器、再谈控制」复查描述层发现，D1–D6 全部落在资源生命周期与形状校验，**没有一条覆盖 `aclmdlGetDesc` 这一步**。
+
+| 编号 | 现象（可复现） | 根因 | 证据级别 | 修复 | 回归测试 |
+|---|---|---|---|---|---|
+| **D7** | `Model::load` 之后 `input_sizes`/`output_sizes` 为空，`execute` 以 0 输入 0 输出空跑 | load 只调 `aclmdlCreateDesc`，未调 `aclmdlGetDesc`；空描述上 `aclmdlGetNumInputs` 恒为 0 | mock 语义下红灯：把 mock 改为遵守前置条件后，3 条既有用例失败（`0 != 1`）；**真机行为未验证** | load 在 `from_desc` 前补 `aclmdl_get_desc`，失败走既有 `errdefer` | `load 后描述已填充：元数据完整可读` |
+| **D8** | 同会话加载两个模型后，卸载其一使另一个 `unload` 返回 `100011`；描述句柄恒为 `1L` | mock 的 `aclmdlLoadFromFile` 恒返回 `model_id = 1U`、`createDesc` 恒返回 `1L`，多模型场景下句柄相撞 | 单测实测（新增用例修复前红） | 模型 id 与描述句柄各自自增；描述填充状态按句柄记账 | `同一会话两个模型的描述互相独立`、`mock: 两个描述互不共享填充状态` |
+
+**方法论含义**：D1–D6 都发生在「有传感器」的位置（计数器、故障注入、毒化填充），所以被发现了；D7 发生在 mock 语义**过于宽松**的位置——mock 无视 `desc` 把答案写死，等于把被测系统的前置条件抹掉，于是「绿灯」只证明「在 mock 的假设下成立」，而假设本身没人校验。0.1.2 起 mock 的描述接口遵守真机前置条件，这条假设进入可证伪范围。
+
+### 12.1 0.1.2 实测（2026-12-09）
+
+| 指标 | 数值 | 复算方式 |
+|---|---|---|
+| 测试 | 四后端各 **38/38**，合计 152 | `moon test --target <native\|js\|wasm\|wasm-gc>` |
+| 修复前红灯 | native **31/34**（3 条失败：`0 != 1` 与两处 `InvalidState`） | 先把 mock 改为遵守 desc 前置条件，再跑 |
+| 覆盖率（全量） | **453/725 = 62.5%** | `moon test --target native --enable-coverage --no-parallelize` + `moon coverage report -f summary` |
+| 覆盖率（可测面） | **453/527 = 86.0%** | 剔除 `acl/native_api.mbt`(106)、`cmd/main`(26)、`playground`(66) |
+
+### 12.2 仍未验证（需昇腾硬件）
+
+- 真机上 `aclmdlGetDesc` 的失败码与描述就绪语义；D7 的修复只在本机 mock 语义下被证明。
+- `aclrtMemcpy` D2H 路径：C 侧以 `int32_t` 建 Bytes，单次输出 > 2 GiB 会截断，当前无显式上限校验。
+- `Cann::open` 不调用 `aclrtSetCurrentContext`：同线程打开两个会话时，后者的上下文会成为 current，前者的 `execute` 可能落在错误上下文。
+- `acl` 包（extern "C" 路径）零测试，只能编译期校验，无法在本机链接。

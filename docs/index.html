@@ -7,7 +7,7 @@
   <meta name="description" content="MoonBit 华为昇腾 CANN 绑定：AscendCL 设备/上下文/流/内存管理、OM 模型加载与推理、Mock 后端与 Tensor 工具。页面内所有计算由编译到 JavaScript 的同一份 MoonBit 实现完成，无后端、无网络请求。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="cann — MoonBit 华为昇腾 CANN 绑定" />
-  <meta property="og:description" content="一套 API，泛型分发 Mock 与本机后端：设备、内存、模型、推理全覆盖。四后端一致，34×4 测试全绿。" />
+  <meta property="og:description" content="一套 API，泛型分发 Mock 与本机后端：设备、内存、模型、推理全覆盖。四后端一致，38×4 测试全绿。" />
   <meta property="og:url" content="https://walkzzz.github.io/cann.mbt/" />
   <meta name="twitter:card" content="summary" />
   <meta name="theme-color" content="#c7000b" />
@@ -30,7 +30,7 @@
       <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">昇</span>
         <span class="brand-name">cann</span>
-        <span class="brand-ver" id="version">0.1.1</span>
+        <span class="brand-ver" id="version">0.1.2</span>
       </a>
       <nav class="nav" aria-label="主导航">
         <a href="#features">特性</a>
@@ -63,7 +63,7 @@
           <a class="btn ghost" href="#start">快速开始</a>
         </div>
         <ul class="badges" aria-label="项目指标">
-          <li>34 × 4 测试</li>
+          <li>38 × 4 测试</li>
           <li>四后端一致</li>
           <li>0 编译警告</li>
           <li>Apache-2.0</li>
@@ -345,7 +345,7 @@ let outputs = model.execute(cann, [input_bytes])</code></pre>
       <div class="quality-notes">
         <p>
           <strong>四后端口径</strong>：core / mock / runtime / tensor 与 cmd/main 在 wasm / wasm-gc / js / native
-          四后端各 34 测试全绿；acl 包仅 native（extern "C" 需 libascendcl）。
+          四后端各 38 测试全绿；acl 包仅 native（extern "C" 需 libascendcl）。
         </p>
         <p>
           <strong>失败回滚</strong>：runtime 层 errdefer 保证 open / load / execute 任一环节失败时，
@@ -414,7 +414,7 @@ let outputs = model.execute(cann, [input_bytes])</code></pre>
         <li><span class="step-no">1</span><p><code>playground/</code> 是 MoonBit 包，用 <code>#export_name</code> 导出版本、恒等推理、错误注入、错误码查询与 DType 表共 5 个非 raise 函数。</p></li>
         <li><span class="step-no">2</span><p><code>moon build --target js --release playground</code> 产出 <code>playground.js</code>，Mock 后端与 runtime 封装一并打包。</p></li>
         <li><span class="step-no">3</span><p>页面通过 ES module 直接 <code>import</code> 该产物，Float32 编解码由浏览器 DataView 完成，所有计算留在本地。</p></li>
-        <li><span class="step-no">4</span><p>行为由 34×4 测试与四后端严格门禁持续守护；昇腾真机接入只需把 <code>MockAclApi</code> 换成 <code>NativeAclApi</code>。</p></li>
+        <li><span class="step-no">4</span><p>行为由 38×4 测试与四后端严格门禁持续守护；昇腾真机接入只需把 <code>MockAclApi</code> 换成 <code>NativeAclApi</code>。</p></li>
       </ol>
     </section>
   </main>

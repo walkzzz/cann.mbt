@@ -163,7 +163,7 @@ moon test   --target all --warn-list +73 --deny-warn
 moon info   --target all
 ```
 
-- 四后端各 34 测试全通过，共 136 测试（含故障注入扫描与泄漏断言）
+- 四后端各 38 测试全通过，共 152 测试（含故障注入扫描与泄漏断言）
 - 严格模式 `--warn-list +73 --deny-warn` 零警告零错误
 - `moon run cmd/main --target native` 恒等推理示例运行通过
 - CI：三 OS × 四后端测试矩阵 + 接口漂移检查（`moon info` + `git diff --exit-code`）

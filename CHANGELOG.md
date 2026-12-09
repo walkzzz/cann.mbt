@@ -2,7 +2,15 @@
 
 本项目所有显著变更记录于此，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
-## [未发布]
+## [0.1.2] - 2026-12-09
+
+### Fixed — OM 模型描述从未被填充（`aclmdlGetDesc` 缺失）
+
+- `Model::load` 原序列是 `aclmdlLoadFromFile` → `aclmdlCreateDesc` → 直接读 `aclmdlGetNumInputs`，**漏掉 `aclmdlGetDesc`**。`aclmdlCreateDesc` 只返回空描述，真机上 `aclmdlGetNumInputs/NumOutputs` 恒为 0，`Model` 以 0 输入 0 输出构造，`execute` 退化成零输入空跑。修复：`from_desc` 之前补 `@core.check_acl(api.aclmdl_get_desc(desc, model_id))`，失败沿既有 `errdefer` 回滚描述与模型。
+- 此前 34 条用例**结构上不可能发现**该缺陷：mock 的描述读取接口忽略句柄、恒返回 1 输入 1 输出。现改为按描述句柄记账（`descs_ready`）：`create_desc` 返回空描述（数量读 0，尺寸/维度/类型读参数错误），只有 `get_desc` 成功后才读得出元数据。
+- mock 的 `aclmdl_load_from_file` 原恒返回 `model_id = 1U`，两个模型同时存在时 id 相撞，卸载其一会让另一个 `unload` 返回 `100011`。改为自增 id，与真机「每次 load 返回不同 modelId」一致。
+- 新增 4 条用例：`load 后描述已填充：元数据完整可读`、`同一会话两个模型的描述互相独立`、`mock: 空描述在 get_desc 之前读不出输入输出`、`mock: 两个描述互不共享填充状态`。修复前 `moon test --target native` 为 31/34（3 条红），修复后 **38/38**。
+- 证据分级：红灯在 mock 语义下实测；**真机行为未验证**（本机无昇腾硬件）。
 
 ### Added — CI/CD 与 Pages 的可验证门禁
 

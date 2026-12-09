@@ -134,7 +134,7 @@ moon info   --target all
 - 四后端各 38 测试全通过，共 152 测试；严格模式 `--warn-list +73 --deny-warn` 零警告零错误
 - 接口漂移检查：`moon info` 产物纳入版本控制，CI `git diff --exit-code` 阻断未提交的接口变更
 - 许可与分发：本仓库 Apache-2.0（`LICENSE`）；分发的 `docs/playground.js` 内含 `moonbitlang/core` 编译输出，按 §4(d) 随附 `NOTICE`（含 core NOTICE 正文）与站点内许可副本，产物首行由 `scripts/license_banner.mjs` 注入许可头；门禁 `node scripts/check_licensing.mjs`（LIC1–LIC9 / 27 条）
-- 版本状态：源码 `0.1.2`（描述语义修复，见 `CHANGELOG.md`）；mooncakes 已发布 `0.1.1`，`0.1.2` 待维护者 `moon publish`
+- 版本状态：`0.1.2` 已于 2026-12-09 发布至 mooncakes.io（`moon search cann` 验证；含描述语义修复，见 `CHANGELOG.md`）
 - 文档数字门禁：`node scripts/check_consistency.mjs` 复算版本/方法数/用例数/包数，不一致即红
 - Pages 产物语义门禁：`node scripts/check_playground.mjs` 校验导出面与版本，过期产物不部署
 - `moon run cmd/main --target native` 恒等推理示例冒烟通过

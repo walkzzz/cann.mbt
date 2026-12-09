@@ -4,6 +4,8 @@
 
 ## [0.1.2] - 2026-12-09
 
+> 已于 2026-12-09 发布至 mooncakes.io（`walkzzz/cann@0.1.2`），`moon search cann` 验证。
+
 ### Fixed — OM 模型描述从未被填充（`aclmdlGetDesc` 缺失）
 
 - `Model::load` 原序列是 `aclmdlLoadFromFile` → `aclmdlCreateDesc` → 直接读 `aclmdlGetNumInputs`，**漏掉 `aclmdlGetDesc`**。`aclmdlCreateDesc` 只返回空描述，真机上 `aclmdlGetNumInputs/NumOutputs` 恒为 0，`Model` 以 0 输入 0 输出构造，`execute` 退化成零输入空跑。修复：`from_desc` 之前补 `@core.check_acl(api.aclmdl_get_desc(desc, model_id))`，失败沿既有 `errdefer` 回滚描述与模型。

@@ -6,7 +6,7 @@
 - 方向：基础库 / AI 算力基础设施绑定
 - 仓库：https://github.com/walkzzz/cann.mbt
 - 在线演示：https://walkzzz.github.io/cann.mbt/（浏览器内 mock 推理，无后端）
-- 版本：v0.1.2（描述语义修复，待发布）；mooncakes 已发布 v0.1.1（模块名 `walkzzz/cann`，2026-12-08 验证；v0.1.0 于 2026-12-03 首发）
+- 版本：v0.1.2（描述语义修复，2026-12-09 已发布至 mooncakes.io）（模块名 `walkzzz/cann`，2026-12-08 验证；v0.1.0 于 2026-12-03 首发）
 - 许可证：Apache-2.0；ACL 常量与错误码语义核对自 CANN 官方头文件（acl_base.h /
   acl_rt.h / acl_mdl.h），未复制任何上游代码，绑定层全部自研
 - 当前提交：main 分支 HEAD（2026-12-09，0.1.2 描述语义修复已合入）

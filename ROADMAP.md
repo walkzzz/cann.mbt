@@ -1,6 +1,6 @@
 # cann.mbt 迭代路线图（Roadmap）
 
-> 版本基线：v0.1.2（2026-12-09，待发布；0.1.1 已上线）
+> 版本基线：v0.1.2（2026-12-09，已发布至 mooncakes.io）
 > 门禁基线：四后端（wasm / wasm-gc / js / native）各 38 测试共 152 全绿（含故障注入与泄漏断言）；
 > `--warn-list +73 --deny-warn` 零警告零错误；`moon info` 接口漂移检查入库。
 

@@ -110,7 +110,8 @@ for (const f of docsMd) {
     if (f === "docs/TEST_REPORT.md" || f === "docs/known-gaps.md" || f === "docs/metrics.json") continue;
     // ci-cd.md 说明「覆盖率门禁为何只在本地」时必须带当前核心数字，属现行口径引用
     if (f === "docs/ci-cd.md") continue;
-    if (/test-audit|response-to-review/.test(f)) continue;
+    // 审计台账与评审材料要引用当前版本数字，由 DG2/DG10 保证来源一致
+    if (/test-audit|response-to-review|review-checklist/.test(f)) continue;
     fail("DG4", `${f}`, `覆盖率数字 ${m[0]} 未标记为历史或未限定在允许文件内`);
   }
 }

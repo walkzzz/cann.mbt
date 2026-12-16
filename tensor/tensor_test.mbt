@@ -48,3 +48,29 @@ test "形状乘积溢出被拒绝" {
   }
   assert_true(failed)
 }
+
+///|
+test "张量字节数溢出不回绕，直接拒绝" {
+  // 2^61 个 Float 元素 = 2^63 字节，超出 Int64 范围
+  let rejected = try {
+    ignore(
+      @tensor.Tensor::from_bytes(
+        Float,
+        [2305843009213693952L],
+        Bytes::make(0, b'\x00'),
+      ),
+    )
+    false
+  } catch {
+    _ => true
+  }
+  assert_true(rejected)
+}
+
+///|
+test "张量单元素标量形状可用" {
+  // 空 shape 表示标量：numel = 1，Float 需 4 字节
+  let t = @tensor.Tensor::from_bytes(Float, [], Bytes::make(4, b'\x00'))
+  assert_eq(t.numel(), 1L)
+  assert_eq(t.to_bytes().length(), 4)
+}

@@ -1,7 +1,7 @@
 # cann.mbt 迭代路线图（Roadmap）
 
-> 版本基线：v0.1.2（2026-12-09，已发布至 mooncakes.io）
-> 门禁基线：四后端（wasm / wasm-gc / js / native）各 38 测试共 152 全绿（含故障注入与泄漏断言）；
+> 版本基线：v0.1.3（2026-12-16，已发布至 mooncakes.io）
+> 门禁基线：四后端（wasm / wasm-gc / js / native）各 73 测试共 292 全绿（含故障注入、泄漏断言与多 IO 路径）；核心覆盖率 529/537 = 98.5%（`node scripts/coverage.mjs`）；
 > `--warn-list +73 --deny-warn` 零警告零错误；`moon info` 接口漂移检查入库。
 
 本文档是远期迭代计划（6 个里程碑，约 5 个月）+ 双周 Sprint 计划。所有里程碑遵循同一定义
@@ -58,7 +58,7 @@ OM 推理、算子层与 DVPP 能力，再到 AI 框架生态对接，形成可�
 - [x] mock 增存活计数（allocs/datasets/buffers/contexts/streams/models）与按调用序号注入
 - [x] `aclrtMalloc` 改 `0xCD` 毒化，暴露短输入读到未初始化显存
 - [x] 修 D1–D6：形状乘积溢出、清理失败静默、close/unload 短路、短输入未清零、close 非幂等
-- [x] 测试 20 → 38（四后端 152）；覆盖率 453/725，可测面 86.0%
+- [x] 测试 20 → 38（四后端 152）；覆盖率 453/725，可测面 86.0%（0.1.3 审计后为 73 / 292，核心 529/537 = 98.5%）
 - [x] 新增 `docs/fusion-review-0.1.1.md`（13/20）与 `CHANGELOG.md`
 - [x] CI 增文档数字一致性与 Pages 产物语义门禁（见 `docs/ci-cd.md`）
 - [x] mooncakes `walkzzz/cann@0.1.1` 已发布（2026-12-08，`moon search cann` 验证）
@@ -225,7 +225,7 @@ OM 推理、算子层与 DVPP 能力，再到 AI 框架生态对接，形成可�
 
 ## 度量指标（每 Sprint 末记录）
 
-- 测试数（四后端总数）：当前 152（M2 ≥150 已达成）→ M4 ≥160 → M6 ≥200
+- 测试数（四后端总数）：当前 292（73 × 4，M2 ≥150 已达成）→ M4 ≥320 → M6 ≥400
 - AclApi 方法数：37 → M2 ≥60 → M4 ≥80
 - CI 矩阵：3 OS × 4 后端（+ 真机 native-ascend 自 M3）
 - mooncakes 下载量 / Pages 访问量（发布后跟踪）

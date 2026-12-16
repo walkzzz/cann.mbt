@@ -30,6 +30,7 @@ pub(all) struct MockAclApi {
   mut live_datasets : Int32
   mut live_buffers : Int32
   mut next_model_id : UInt32
+  mut io_shape : MockIoShape
   descs_ready : Map[Int64, Bool]
   device_memory : Map[Int64, FixedArray[Byte]]
   loaded_models : Map[UInt32, Bool]
@@ -37,6 +38,7 @@ pub(all) struct MockAclApi {
   buffer_ptrs : Map[Int64, Int64]
   buffer_sizes : Map[Int64, Int64]
 }
+pub fn MockAclApi::calls(Self) -> Int32
 pub fn MockAclApi::finalize_calls(Self) -> Int32
 pub fn MockAclApi::init_calls(Self) -> Int32
 pub fn MockAclApi::live_buffers(Self) -> Int32
@@ -49,7 +51,15 @@ pub fn MockAclApi::new() -> Self
 pub fn MockAclApi::reset_call_count(Self) -> Unit
 pub fn MockAclApi::set_fail_at(Self, Int32) -> Unit
 pub fn MockAclApi::set_fail_next(Self, Int32) -> Unit
+pub fn MockAclApi::set_io_shape(Self, Int64, Int64, UInt64, UInt64) -> Unit
 pub impl @core.AclApi for MockAclApi
+
+pub(all) struct MockIoShape {
+  num_inputs : Int64
+  num_outputs : Int64
+  input_size : UInt64
+  output_size : UInt64
+}
 
 // Type aliases
 

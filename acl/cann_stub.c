@@ -15,14 +15,40 @@
 
 #include "moonbit.h"
 
-/* ---- Minimal AscendCL declarations (subset used by this adapter) ---- */
+/* ---- AscendCL declarations ------------------------------------------------
+ *
+ * ABI 关键点：aclmdlIODims 的布局由 ACL_MAX_TENSOR_NAME_LEN 决定。若本文件
+ * 手抄的常量与真机头文件不一致，aclmdlGetInputDims 会按真机布局写入，
+ * 而我们按手抄布局读取 —— dimCount 落在错位偏移上，读到的通常是 0，
+ * 结果是「维度静默变成空数组」，不报错、难发现。
+ *
+ * 因此：只要编译机能找到官方头（真机/装了 CANN toolkit），一律用官方头；
+ * 只有在没有 CANN 的机器上（CI 的 x86 构建、本地静态审计）才退化到手抄声明。
+ * 手抄声明仅用于让 C 适配层编译通过，不会真的调用必须链接 libascendcl 的路径。
+ */
+#if defined(__has_include)
+#  if __has_include(<acl/acl.h>)
+#    include <acl/acl.h>
+#    define CANN_HAS_ACL_HEADERS 1
+#  endif
+#endif
+
+#ifdef CANN_HAS_ACL_HEADERS
+
+/* 官方头在位：类型、枚举、错误码全部来自 CANN 自身，不存在偏移错位风险。 */
+#  define CANN_MEMCPY_D2H ACL_MEMCPY_DEVICE_TO_HOST
+#  define CANN_ERR_BAD_ALLOC ACL_ERROR_BAD_ALLOC
+#  define CANN_ERR_INVALID_PARAM ACL_ERROR_INVALID_PARAM
+#  define CANN_ACL_MAX_DIM_CNT ACL_MAX_DIM_CNT
+
+#else /* 无官方头：手抄最小声明，常量对齐 CANN 7.x / 8.x 的 acl_base.h */
 
 typedef int32_t aclError;
 
 typedef struct aclmdlDesc aclmdlDesc;
 
-#define CANN_ACL_MAX_TENSOR_NAME_LEN 128
-#define CANN_ACL_MAX_DIM_CNT 128
+#  define CANN_ACL_MAX_TENSOR_NAME_LEN 256
+#  define CANN_ACL_MAX_DIM_CNT 128
 
 typedef struct aclmdlIODims {
   char name[CANN_ACL_MAX_TENSOR_NAME_LEN];
@@ -46,8 +72,11 @@ extern aclError aclmdlGetOutputDims(const aclmdlDesc *modelDesc, size_t index,
 extern aclError aclrtMemcpy(void *dst, size_t destMax, const void *src,
                             size_t count, cann_aclrtMemcpyKind kind);
 
-#define CANN_ACL_ERROR_BAD_ALLOC 200000
-#define CANN_ACL_ERROR_INVALID_PARAM 100000
+#  define CANN_MEMCPY_D2H CANN_ACL_MEMCPY_DEVICE_TO_HOST
+#  define CANN_ERR_BAD_ALLOC 200000
+#  define CANN_ERR_INVALID_PARAM 100000
+
+#endif /* CANN_HAS_ACL_HEADERS */
 
 /* ---- UTF-16 -> UTF-8 conversion (surrogate aware) ---- */
 
@@ -58,6 +87,12 @@ extern aclError aclrtMemcpy(void *dst, size_t destMax, const void *src,
  * Returns NULL on allocation failure. Caller frees with libc_free.
  */
 static char *cann_utf16_to_utf8(moonbit_string_t s, int32_t length) {
+  /* 溢出守卫：length * 3 + 1 必须在 int32 内，否则会分配到过小的缓冲区
+   * 并在写入时越界。长度超过 ~715MB 的 UTF-16 路径在本场景不可能出现，
+   * 但仍显式拒绝，避免把「分配过小」变成堆破坏。 */
+  if (length < 0 || length > (int32_t)((2147483647LL - 1) / 3)) {
+    return NULL;
+  }
   char *out = (char *)moonbit_malloc((size_t)length * 3 + 1);
   if (out == NULL) {
     return NULL;
@@ -70,6 +105,11 @@ static char *cann_utf16_to_utf8(moonbit_string_t s, int32_t length) {
       /* Surrogate pair: combine into a supplementary code point. */
       cp = 0x10000U + ((cp - 0xD800U) << 10) + (s[i + 1] - 0xDC00U);
       i++;
+    } else if (cp >= 0xD800U && cp <= 0xDFFFU) {
+      /* 孤立代理项（lone surrogate）不是合法 Unicode 标量值，直接按 3 字节
+       * 编码会产出非法 UTF-8。统一替换为 U+FFFD，保证输出永远是合法 UTF-8，
+       * 让真机侧的路径解析失败而不是拿到乱码路径。 */
+      cp = 0xFFFDU;
     }
     if (cp < 0x80U) {
       out[n++] = (char)cp;
@@ -104,7 +144,7 @@ int32_t moonbit_cann_acl_init(moonbit_string_t config_path) {
   }
   char *utf8 = cann_utf16_to_utf8(config_path, length);
   if (utf8 == NULL) {
-    return CANN_ACL_ERROR_BAD_ALLOC;
+    return CANN_ERR_BAD_ALLOC;
   }
   aclError status = aclInit(utf8);
   libc_free(utf8);
@@ -121,7 +161,7 @@ int32_t moonbit_cann_aclmdl_load_from_file(moonbit_string_t model_path,
   int32_t length = Moonbit_array_length(model_path);
   char *utf8 = cann_utf16_to_utf8(model_path, length);
   if (utf8 == NULL) {
-    return CANN_ACL_ERROR_BAD_ALLOC;
+    return CANN_ERR_BAD_ALLOC;
   }
   aclError status = aclmdlLoadFromFile(utf8, out_model_id);
   libc_free(utf8);
@@ -185,7 +225,7 @@ moonbit_bytes_t moonbit_cann_aclmdl_get_output_dims(int64_t desc, int64_t index,
 moonbit_bytes_t moonbit_cann_aclrt_memcpy_d2h(int64_t src, int64_t count,
                                               int32_t *out_status) {
   if (count < 0) {
-    *out_status = CANN_ACL_ERROR_INVALID_PARAM;
+    *out_status = CANN_ERR_INVALID_PARAM;
     return moonbit_make_bytes(0, 0);
   }
   if (count == 0) {
@@ -194,11 +234,11 @@ moonbit_bytes_t moonbit_cann_aclrt_memcpy_d2h(int64_t src, int64_t count,
   }
   uint8_t *host = (uint8_t *)moonbit_malloc((size_t)count);
   if (host == NULL) {
-    *out_status = CANN_ACL_ERROR_BAD_ALLOC;
+    *out_status = CANN_ERR_BAD_ALLOC;
     return moonbit_make_bytes(0, 0);
   }
   aclError status = aclrtMemcpy(host, (size_t)count, (const void *)(intptr_t)src,
-                                (size_t)count, CANN_ACL_MEMCPY_DEVICE_TO_HOST);
+                                (size_t)count, CANN_MEMCPY_D2H);
   *out_status = (int32_t)status;
   moonbit_bytes_t out = moonbit_make_bytes(0, 0);
   if (status == 0) {

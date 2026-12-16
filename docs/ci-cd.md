@@ -1,6 +1,7 @@
+> 状态：【现行 · 0.1.3】｜责任：walkzzz｜更新：2026-12-16
 # CI/CD 与 GitHub Pages
 
-> 适用版本：0.1.2（2026-12-09）。本文描述**实际在跑**的流水线，不描述计划。
+> 本文描述**实际在跑**的流水线，不描述计划；未固化为 workflow 的门禁单独列出并说明原因。
 
 ## 1. 三处入口
 
@@ -25,6 +26,8 @@
 | `moon build --target all --deny-warn` | 构建失败 | native/js/wasm 任一后端坏掉 |
 | `moon run cmd/main --target native` | 演示程序抛错或输出异常 | mock 恒等推理链路回归 |
 | `moon build --target js --release playground` + `node scripts/check_playground.mjs` | `docs/app.js` 依赖的导出缺失；产物版本字面量 ≠ `moon.mod` | **入库的 `docs/playground.js` 过期**（本次修复前它还是 0.1.0 的构建，页面显示旧版本） |
+| `node scripts/check_docs.mjs`（DG1–DG12） | 文档缺状态抬头、数字与 `metrics.json` 不一致、出现高于当前版本的前瞻版本号、覆盖率数字未限定来源、相对链接断裂、`docs/README.md` 漏登记、CG/CD 编号断号或重号、残留待补标记、`TEST_REPORT.md` 缺核心数字、单文件多 H1、出现没有证据支撑的强断言（如声称已在硬件上验证、宣称没有遗留缺陷） | 0.1.3 期间实际拦下 6 处：两份文档缺抬头、`ci-cd.md` 残留 `453/725` 旧数字、索引漏登记缺陷台账、DG11 把代码块内 `#` 注释误判为标题（脚本自身的假阳性，已修） |
+| `node scripts/coverage.mjs`（**仅本地**） | 核心口径覆盖率低于 98% | — |
 
 `test` job：`ubuntu / macos / windows` × `wasm / wasm-gc / js / native`，每格跑 debug 与 `--release` 两轮，共 24 个测试格子。任一失败即红。
 
@@ -59,7 +62,7 @@ moon test --target native --warn-list +73 --deny-warn   # 其余三个后端逐�
 
 ## 6. 已知缺口（明确不做的部分）
 
-1. **覆盖率未进 CI**：本机实测 453/725（可测面 86.0%，见 `fusion-review-0.1.1.md` §12），但 GitHub runner 上 `moon coverage` 依赖的 llvm 工具链未验证。没验证过的门禁比没有门禁更危险，因此只保留本地配方，不写进 workflow。补法：先在 ubuntu runner 手动跑通一次，再固化为阈值。
+1. **覆盖率门禁只在本地**：本机实测核心 529/537 = 98.5%（`node scripts/coverage.mjs`，数字源 `docs/metrics.json`），但 GitHub runner 上 `moon coverage` 依赖的 llvm 工具链未验证。没验证过的门禁比没有门禁更危险，因此只保留本地配方，不写进 workflow。补法：先在 ubuntu runner 手动跑通一次，再固化为阈值。
 2. **无真机阶段**：`acl` 包 `supported_targets = "native"`，CI 无昇腾驱动，`libascendcl` 链接与推理无法在 CI 覆盖。真机冒烟是人工步骤，判据见缝合报告 §7。
 3. **文档数字只覆盖 4 类**：版本、方法数、用例数、包数。散文里的定性描述（“全流程”“零依赖”）无法自动校验，只能靠评审。
 4. **分发产物版权归属（已收口，0.1.2）**：`docs/playground.js` 含 MoonBit core 的编译输出。已补根 `NOTICE`（含 core NOTICE 正文 11,834 B）、`docs/licenses/` 四件套、产物许可头（`scripts/license_banner.mjs`），并加 `scripts/check_licensing.mjs`（LIC1–LIC9 / 27 条）到 `quality` job 与 Pages 部署前。见 `THIRD_PARTY_NOTICES.md`。

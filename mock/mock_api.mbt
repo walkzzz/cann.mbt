@@ -1,10 +1,26 @@
 ///|
-/// mock 恒等模型输入字节数。
+/// mock 恒等模型输入字节数（默认形状）。
 pub const MOCK_INPUT_SIZE : UInt64 = 16UL
 
 ///|
-/// mock 恒等模型输出字节数。
+/// mock 恒等模型输出字节数（默认形状）。
 pub const MOCK_OUTPUT_SIZE : UInt64 = 16UL
+
+///|
+/// mock 模型的 IO 形状：输入/输出数量与单缓冲区字节数。
+///
+/// 默认 1 输入 1 输出、各 16 字节；多 IO 场景用
+/// `MockAclApi::set_io_shape` 切换，用于覆盖推理实现里的多输入 / 多输出分支。
+pub(all) struct MockIoShape {
+  /// 输入个数
+  num_inputs : Int64
+  /// 输出个数
+  num_outputs : Int64
+  /// 每个输入缓冲区的字节数
+  input_size : UInt64
+  /// 每个输出缓冲区的字节数
+  output_size : UInt64
+}
 
 ///|
 /// 模拟 ACL 后端：恒等模型（1 输入 1 输出，形状 [1,4] Float32，各 16 字节）。
@@ -47,6 +63,8 @@ pub(all) struct MockAclApi {
   mut live_buffers : Int32
   /// 下一个模拟模型 id（真机上每次 load 返回不同 id）
   mut next_model_id : UInt32
+  /// 当前模型的 IO 形状（默认 1 输入 1 输出）
+  mut io_shape : MockIoShape
   /// 描述填充状态：描述句柄裸值 -> 是否已被 aclmdlGetDesc 填充
   descs_ready : Map[Int64, Bool]
   /// 设备内存：设备裸指针 -> 字节缓冲
@@ -81,6 +99,12 @@ pub fn MockAclApi::new() -> MockAclApi {
     live_datasets: 0,
     live_buffers: 0,
     next_model_id: 1U,
+    io_shape: {
+      num_inputs: 1L,
+      num_outputs: 1L,
+      input_size: MOCK_INPUT_SIZE,
+      output_size: MOCK_OUTPUT_SIZE,
+    },
     descs_ready: Map([]),
     device_memory: Map([]),
     loaded_models: Map([]),
@@ -137,10 +161,10 @@ fn MockAclApi::desc_filled(
 }
 
 ///|
-/// 恒等拷贝的字节数：不超过输出缓冲区大小、源长度与恒等模型输出大小。
+/// 恒等拷贝的字节数：不超过输出缓冲区大小、源长度与模型输出大小。
 fn mock_copy_len(dst_size : Int64, dst_len : Int32, src_len : Int32) -> Int32 {
-  let bounds = [dst_size.to_int(), dst_len, src_len, MOCK_OUTPUT_SIZE.to_int()]
-  let mut n : Int32 = MOCK_OUTPUT_SIZE.to_int()
+  let bounds = [dst_size.to_int(), dst_len, src_len]
+  let mut n : Int32 = dst_size.to_int()
   for bound in bounds {
     if bound < n {
       n = bound
@@ -150,41 +174,74 @@ fn mock_copy_len(dst_size : Int64, dst_len : Int32, src_len : Int32) -> Int32 {
 }
 
 ///|
-/// 恒等执行：把输入数据集首缓冲区的字节拷贝到输出数据集首缓冲区。
+/// 把源字节逐份拷到每个输出缓冲区。任一输出缓冲区缺失时返回 200005。
+fn MockAclApi::copy_to_outputs(
+  self : MockAclApi,
+  outs : Array[Int64],
+  src : FixedArray[Byte],
+) -> Int32 {
+  let mut status : Int32 = 0
+  for out_buffer in outs {
+    if status != 0 {
+      break
+    }
+    let ptr_opt = self.buffer_ptrs.get(out_buffer)
+    if ptr_opt is Some(dst_ptr) {
+      let size_opt = self.buffer_sizes.get(out_buffer)
+      if size_opt is Some(dst_size) {
+        let mem_opt = self.device_memory.get(dst_ptr)
+        if mem_opt is Some(dst) {
+          let n = mock_copy_len(dst_size, dst.length(), src.length())
+          // 模型侧语义：真实模型会把自身声明的输出缓冲区写满。这里先把整块输出
+          // 清零再拷入输入前缀，避免把 aclrtMalloc 的 0xCD 毒化值当成模型输出。
+          for i in 0..<dst.length() {
+            dst[i] = b'\x00'
+          }
+          for i in 0..<n {
+            dst[i] = src[i]
+          }
+        } else {
+          status = 200005
+        }
+      } else {
+        status = 200005
+      }
+    } else {
+      status = 200005
+    }
+  }
+  status
+}
+
+///|
+/// 恒等执行：把第 0 个输入缓冲区的字节逐份拷贝到每个输出缓冲区（截断到各自大小）。
+///
+/// 多输出时每个输出都拿到同一份输入前缀，方便断言「输入字节原样出现在每个输出头部」。
 fn MockAclApi::run_identity(
   self : MockAclApi,
   input : @core.DatasetHandle,
   output : @core.DatasetHandle,
 ) -> Int32 {
-  let ins = self.dataset_buffers.get(input.raw)
-  let outs = self.dataset_buffers.get(output.raw)
-  match (ins, outs) {
-    (Some(ins), Some(outs)) => {
-      if ins.length() == 0 || outs.length() == 0 {
-        return 100017
-      }
-      match
-        (
-          self.buffer_ptrs.get(ins[0]),
-          self.buffer_ptrs.get(outs[0]),
-          self.buffer_sizes.get(outs[0]),
-        ) {
-        (Some(src_ptr), Some(dst_ptr), Some(dst_size)) =>
-          match
-            (self.device_memory.get(src_ptr), self.device_memory.get(dst_ptr)) {
-            (Some(src), Some(dst)) => {
-              let n = mock_copy_len(dst_size, dst.length(), src.length())
-              for i in 0..<n {
-                dst[i] = src[i]
-              }
-              0
-            }
-            _ => 200005
-          }
-        _ => 200005
+  let maybe_ins = self.dataset_buffers.get(input.raw)
+  let maybe_outs = self.dataset_buffers.get(output.raw)
+  if maybe_ins is Some(ins) && maybe_outs is Some(outs) {
+    if ins.length() == 0 || outs.length() == 0 {
+      100017
+    } else {
+      let ptr_opt = self.buffer_ptrs.get(ins[0])
+      if ptr_opt is Some(src_ptr) {
+        let mem_opt = self.device_memory.get(src_ptr)
+        if mem_opt is Some(src) {
+          self.copy_to_outputs(outs, src)
+        } else {
+          200005
+        }
+      } else {
+        200005
       }
     }
-    _ => 200005
+  } else {
+    200005
   }
 }
 
@@ -288,11 +345,9 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_set_current_context(
   context : @core.ContextHandle,
 ) -> Int32 {
   ignore(context)
-  let status = self.take_fail()
-  if status == 0 && self.live_contexts > 0 {
-    self.live_contexts = self.live_contexts - 1
-  }
-  status
+  // 真机语义：aclrtSetCurrentContext 只是切换当前线程绑定的上下文，
+  // 既不创建也不销毁上下文，因此这里不得增减 live_contexts。
+  self.take_fail()
 }
 
 ///|
@@ -507,8 +562,14 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_destroy_desc(
   if status != 0 {
     return status
   }
-  ignore(self.descs_ready.remove(desc.raw))
-  0
+  // 真机语义：销毁未知/已销毁的描述返回 ACL_ERROR_INVALID_DEVICE(200005)，
+  // 而不是静默成功——否则重复销毁（double-destroy）在 mock 下测不出来。
+  if self.descs_ready.contains(desc.raw) {
+    ignore(self.descs_ready.remove(desc.raw))
+    0
+  } else {
+    200005
+  }
 }
 
 ///|
@@ -535,9 +596,8 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_num_inputs(
   self,
   desc : @core.ModelDescHandle,
 ) -> Int64 {
-  ignore(desc)
   if self.desc_filled(desc) {
-    1L
+    self.io_shape.num_inputs
   } else {
     0L
   }
@@ -548,9 +608,8 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_num_outputs(
   self,
   desc : @core.ModelDescHandle,
 ) -> Int64 {
-  ignore(desc)
   if self.desc_filled(desc) {
-    1L
+    self.io_shape.num_outputs
   } else {
     0L
   }
@@ -562,9 +621,8 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_input_size_by_index(
   desc : @core.ModelDescHandle,
   index : Int64,
 ) -> UInt64 {
-  ignore(desc)
-  if self.desc_filled(desc) && index == 0L {
-    MOCK_INPUT_SIZE
+  if self.desc_filled(desc) && index >= 0L && index < self.io_shape.num_inputs {
+    self.io_shape.input_size
   } else {
     0UL
   }
@@ -576,9 +634,8 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_output_size_by_index(
   desc : @core.ModelDescHandle,
   index : Int64,
 ) -> UInt64 {
-  ignore(desc)
-  if self.desc_filled(desc) && index == 0L {
-    MOCK_OUTPUT_SIZE
+  if self.desc_filled(desc) && index >= 0L && index < self.io_shape.num_outputs {
+    self.io_shape.output_size
   } else {
     0UL
   }
@@ -594,11 +651,10 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_input_dims(
   if status != 0 {
     return (status, [])
   }
-  ignore(desc)
   if !self.desc_filled(desc) {
     (100000, [])
-  } else if index == 0L {
-    (0, [1L, 4L])
+  } else if index >= 0L && index < self.io_shape.num_inputs {
+    (0, [1L, self.io_shape.input_size.reinterpret_as_int64() / 4L])
   } else {
     (100000, [])
   }
@@ -614,11 +670,10 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_output_dims(
   if status != 0 {
     return (status, [])
   }
-  ignore(desc)
   if !self.desc_filled(desc) {
     (100000, [])
-  } else if index == 0L {
-    (0, [1L, 4L])
+  } else if index >= 0L && index < self.io_shape.num_outputs {
+    (0, [1L, self.io_shape.output_size.reinterpret_as_int64() / 4L])
   } else {
     (100000, [])
   }
@@ -630,9 +685,9 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_input_data_type(
   desc : @core.ModelDescHandle,
   index : Int64,
 ) -> Int32 {
-  ignore(desc)
-  ignore(index)
-  if self.desc_filled(desc) {
+  // index 越界与描述未填充都返回 ACL_ERROR_INVALID_PARAM，
+  // 该错误码不在合法 aclDataType 取值内，故与 ACL_DT_FLOAT(0) 不冲突。
+  if self.desc_filled(desc) && index >= 0L && index < self.io_shape.num_inputs {
     0
   } else {
     100000
@@ -645,9 +700,8 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_output_data_type(
   desc : @core.ModelDescHandle,
   index : Int64,
 ) -> Int32 {
-  ignore(desc)
-  ignore(index)
-  if self.desc_filled(desc) {
+  // 同输入侧：越界与未填充都返回 ACL_ERROR_INVALID_PARAM。
+  if self.desc_filled(desc) && index >= 0L && index < self.io_shape.num_outputs {
     0
   } else {
     100000
@@ -759,9 +813,30 @@ pub fn MockAclApi::set_fail_at(self : MockAclApi, n : Int32) -> Unit {
 }
 
 ///|
+/// 切换模型的 IO 形状（多输入 / 多输出 / 自定义缓冲区大小）。
+///
+/// 默认 1 输入 1 输出、各 16 字节。切换只影响后续 `num_*` / `size_by_index` /
+/// `get_*_dims` / `get_*_data_type` 的返回值，已加载模型需重新 `Model::load`。
+pub fn MockAclApi::set_io_shape(
+  self : MockAclApi,
+  num_inputs : Int64,
+  num_outputs : Int64,
+  input_size : UInt64,
+  output_size : UInt64,
+) -> Unit {
+  self.io_shape = { num_inputs, num_outputs, input_size, output_size, }
+}
+
+///|
 /// 归零调用序号（便于按阶段注入）。
 pub fn MockAclApi::reset_call_count(self : MockAclApi) -> Unit {
   self.call_count = 0
+}
+
+///|
+/// 当前累计的可失败 ACL 调用序号（诊断与故障注入定位用）。
+pub fn MockAclApi::calls(self : MockAclApi) -> Int32 {
+  self.call_count
 }
 
 ///|

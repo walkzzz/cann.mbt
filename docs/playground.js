@@ -14,6 +14,12 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
+function _M0TP37walkzzz4cann4mock11MockIoShape(param0, param1, param2, param3) {
+  this.num_inputs = param0;
+  this.num_outputs = param1;
+  this.input_size = param2;
+  this.output_size = param3;
+}
 function _M0TPC16string10StringView(param0, param1, param2) {
   this.str = param0;
   this.start = param1;
@@ -173,7 +179,7 @@ function _M0DTPC15error5Error48walkzzz_2fcann_2fcore_2eCannError_2eInvalidState(
   this._0 = param0;
 }
 _M0DTPC15error5Error48walkzzz_2fcann_2fcore_2eCannError_2eInvalidState.prototype.$tag = 0;
-function _M0TP37walkzzz4cann4mock10MockAclApi(param0, param1, param2, param3, param4, param5, param6, param7, param8, param9, param10, param11, param12, param13, param14, param15, param16, param17, param18, param19, param20, param21) {
+function _M0TP37walkzzz4cann4mock10MockAclApi(param0, param1, param2, param3, param4, param5, param6, param7, param8, param9, param10, param11, param12, param13, param14, param15, param16, param17, param18, param19, param20, param21, param22) {
   this.fail_next = param0;
   this.device_count = param1;
   this.current_device = param2;
@@ -190,12 +196,13 @@ function _M0TP37walkzzz4cann4mock10MockAclApi(param0, param1, param2, param3, pa
   this.live_datasets = param13;
   this.live_buffers = param14;
   this.next_model_id = param15;
-  this.descs_ready = param16;
-  this.device_memory = param17;
-  this.loaded_models = param18;
-  this.dataset_buffers = param19;
-  this.buffer_ptrs = param20;
-  this.buffer_sizes = param21;
+  this.io_shape = param16;
+  this.descs_ready = param17;
+  this.device_memory = param18;
+  this.loaded_models = param19;
+  this.dataset_buffers = param20;
+  this.buffer_ptrs = param21;
+  this.buffer_sizes = param22;
 }
 function _M0TPB9ArrayViewGUlbEE(param0, param1, param2) {
   this.buf = param0;
@@ -301,11 +308,12 @@ function _M0TPB5ArrayGsE(param0, param1) {
   this.len = param1;
 }
 var _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2fcore_2fbuiltin_2eLogger = { method_0: _M0IPB13StringBuilderPB6Logger13write__string, method_1: _M0IP016_24default__implPB6Logger16write__substringGRPB13StringBuilderE, method_2: _M0IPB13StringBuilderPB6Logger11write__view, method_3: _M0IPB13StringBuilderPB6Logger11write__char, method_4: _M0IP016_24default__implPB6Logger28write__string__interpolationGRPB13StringBuilderE, method_5: _M0IP016_24default__implPB6Logger5writeGRPB13StringBuilderE };
-var _M0FP27walkzzz4cann7version = "0.1.2";
+var _M0FP27walkzzz4cann7version = "0.1.3";
 var _M0FPB4seed = _M0FPB12random__seed();
-var _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1297GRP37walkzzz4cann4mock10MockAclApiE = 0n;
-var _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1298GRP37walkzzz4cann4mock10MockAclApiE = 0n;
-var _M0FP37walkzzz4cann10playground18cann__dtype__tableN6recordS1452 = new _M0TPC16string10StringView("\n", 0, 1);
+var _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1319GRP37walkzzz4cann4mock10MockAclApiE = 0n;
+var _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1320GRP37walkzzz4cann4mock10MockAclApiE = 0n;
+var _M0MP37walkzzz4cann4mock10MockAclApi3newN6recordS1121 = new _M0TP37walkzzz4cann4mock11MockIoShape(1n, 1n, 16n, 16n);
+var _M0FP37walkzzz4cann10playground18cann__dtype__tableN6recordS1474 = new _M0TPC16string10StringView("\n", 0, 1);
 function _M0FPB13consume4__acc(acc, input) {
   const _p = (acc >>> 0) + ((Math.imul(input, -1028477379) | 0) >>> 0) | 0;
   return Math.imul(_p << 17 | (_p >>> 15 | 0), 668265263) | 0;
@@ -1660,6 +1668,31 @@ function _M0MPB3Map8containsGjbE(self, key) {
     }
   }
 }
+function _M0MPB3Map8containsGlbE(self, key) {
+  const hash = _M0IPC15int645Int64PB4Hash4hash(key);
+  let _tmp = 0;
+  let _tmp$2 = hash & self.capacity_mask;
+  while (true) {
+    const i = _tmp;
+    const idx = _tmp$2;
+    const _bind = self.entries[idx];
+    if (_bind === undefined) {
+      return false;
+    } else {
+      const _Some = _bind;
+      const _entry = _Some;
+      if (_entry.hash === hash && BigInt.asUintN(64, _entry.key) === BigInt.asUintN(64, key)) {
+        return true;
+      }
+      if (i > _entry.psl) {
+        return false;
+      }
+      _tmp = i + 1 | 0;
+      _tmp$2 = idx + 1 & self.capacity_mask;
+      continue;
+    }
+  }
+}
 function _M0MPB3Map8containsGlAyE(self, key) {
   const hash = _M0IPC15int645Int64PB4Hash4hash(key);
   let _tmp = 0;
@@ -2255,7 +2288,7 @@ function _M0MP37walkzzz4cann4mock10MockAclApi3new() {
   const _bind$5 = [];
   const _tmp$5 = _M0MPB3Map3MapGllE(new _M0TPB9ArrayViewGUllEE(_bind$5, 0, 0), undefined);
   const _bind$6 = [];
-  return new _M0TP37walkzzz4cann4mock10MockAclApi(0, 1, -1, 4096n, 1n, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, _tmp, _tmp$2, _tmp$3, _tmp$4, _tmp$5, _M0MPB3Map3MapGllE(new _M0TPB9ArrayViewGUllEE(_bind$6, 0, 0), undefined));
+  return new _M0TP37walkzzz4cann4mock10MockAclApi(0, 1, -1, 4096n, 1n, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, _M0MP37walkzzz4cann4mock10MockAclApi3newN6recordS1121, _tmp, _tmp$2, _tmp$3, _tmp$4, _tmp$5, _M0MPB3Map3MapGllE(new _M0TPB9ArrayViewGUllEE(_bind$6, 0, 0), undefined));
 }
 function _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self) {
   self.call_count = self.call_count + 1 | 0;
@@ -2271,9 +2304,9 @@ function _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) {
   return _bind === -1 ? false : _bind;
 }
 function _M0FP37walkzzz4cann4mock15mock__copy__len(dst_size, dst_len, src_len) {
-  let bounds_buf = [Number(BigInt.asIntN(32, dst_size)) | 0, dst_len, src_len, Number(BigInt.asIntN(32, 16n)) | 0];
-  let bounds_len = 4;
-  let n = Number(BigInt.asIntN(32, 16n)) | 0;
+  let bounds_buf = [Number(BigInt.asIntN(32, dst_size)) | 0, dst_len, src_len];
+  let bounds_len = 3;
+  let n = Number(BigInt.asIntN(32, dst_size)) | 0;
   const _bind = bounds_len;
   const _bind$2 = bounds_buf;
   let _tmp = 0;
@@ -2292,83 +2325,112 @@ function _M0FP37walkzzz4cann4mock15mock__copy__len(dst_size, dst_len, src_len) {
   }
   return n;
 }
+function _M0MP37walkzzz4cann4mock10MockAclApi17copy__to__outputs(self, outs, src) {
+  let status = 0;
+  const _bind = outs.len;
+  const _bind$2 = outs.buf;
+  let _tmp = 0;
+  while (true) {
+    const _ = _tmp;
+    if (_ < _bind) {
+      const out_buffer = _bind$2[_];
+      if (status !== 0) {
+        break;
+      }
+      const ptr_opt = _M0MPB3Map3getGllE(self.buffer_ptrs, out_buffer);
+      if (ptr_opt === undefined) {
+        status = 200005;
+      } else {
+        const _Some = ptr_opt;
+        const _dst_ptr = _Some;
+        const size_opt = _M0MPB3Map3getGllE(self.buffer_sizes, out_buffer);
+        if (size_opt === undefined) {
+          status = 200005;
+        } else {
+          const _Some$2 = size_opt;
+          const _dst_size = _Some$2;
+          const mem_opt = _M0MPB3Map3getGlAyE(self.device_memory, _dst_ptr);
+          if (mem_opt === undefined) {
+            status = 200005;
+          } else {
+            const _Some$3 = mem_opt;
+            const _dst = _Some$3;
+            const n = _M0FP37walkzzz4cann4mock15mock__copy__len(_dst_size, _dst.length, src.length);
+            const _bind$3 = _dst.length;
+            let _tmp$2 = 0;
+            while (true) {
+              const i = _tmp$2;
+              if (i < _bind$3) {
+                if (i >>> 0 < _dst.length) {
+                  _dst[i] = 0;
+                } else {
+                  $oob();
+                }
+                _tmp$2 = i + 1 | 0;
+                continue;
+              } else {
+                break;
+              }
+            }
+            let _tmp$3 = 0;
+            while (true) {
+              const i = _tmp$3;
+              if (i < n) {
+                if (i >>> 0 < _dst.length) {
+                  _dst[i] = i >>> 0 < src.length ? src[i] : $oob();
+                } else {
+                  $oob();
+                }
+                _tmp$3 = i + 1 | 0;
+                continue;
+              } else {
+                break;
+              }
+            }
+          }
+        }
+      }
+      _tmp = _ + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  return status;
+}
 function _M0MP37walkzzz4cann4mock10MockAclApi13run__identity(self, input, output) {
-  const ins = _M0MPB3Map3getGlRPB5ArrayGlEE(self.dataset_buffers, input.raw);
-  const outs = _M0MPB3Map3getGlRPB5ArrayGlEE(self.dataset_buffers, output.raw);
-  if (ins === undefined) {
+  const maybe_ins = _M0MPB3Map3getGlRPB5ArrayGlEE(self.dataset_buffers, input.raw);
+  const maybe_outs = _M0MPB3Map3getGlRPB5ArrayGlEE(self.dataset_buffers, output.raw);
+  if (maybe_ins === undefined) {
     return 200005;
   } else {
-    const _Some = ins;
+    const _Some = maybe_ins;
     const _ins = _Some;
-    if (outs === undefined) {
+    if (maybe_outs === undefined) {
       return 200005;
     } else {
-      const _Some$2 = outs;
+      const _Some$2 = maybe_outs;
       const _outs = _Some$2;
       if (_ins.len === 0 || _outs.len === 0) {
         return 100017;
-      }
-      const _tmp = self.buffer_ptrs;
-      if (0 >= _ins.len) {
-        $panic();
-      }
-      const _bind = _M0MPB3Map3getGllE(_tmp, _ins.buf[0]);
-      const _tmp$2 = self.buffer_ptrs;
-      if (0 >= _outs.len) {
-        $panic();
-      }
-      const _bind$2 = _M0MPB3Map3getGllE(_tmp$2, _outs.buf[0]);
-      const _tmp$3 = self.buffer_sizes;
-      if (0 >= _outs.len) {
-        $panic();
-      }
-      const _bind$3 = _M0MPB3Map3getGllE(_tmp$3, _outs.buf[0]);
-      if (_bind === undefined) {
-        return 200005;
       } else {
-        const _Some$3 = _bind;
-        const _src_ptr = _Some$3;
-        if (_bind$2 === undefined) {
+        const _tmp = self.buffer_ptrs;
+        if (0 >= _ins.len) {
+          $panic();
+        }
+        const ptr_opt = _M0MPB3Map3getGllE(_tmp, _ins.buf[0]);
+        if (ptr_opt === undefined) {
           return 200005;
         } else {
-          const _Some$4 = _bind$2;
-          const _dst_ptr = _Some$4;
-          if (_bind$3 === undefined) {
+          const _Some$3 = ptr_opt;
+          const _src_ptr = _Some$3;
+          const mem_opt = _M0MPB3Map3getGlAyE(self.device_memory, _src_ptr);
+          if (mem_opt === undefined) {
             return 200005;
           } else {
-            const _Some$5 = _bind$3;
-            const _dst_size = _Some$5;
-            const _bind$4 = _M0MPB3Map3getGlAyE(self.device_memory, _src_ptr);
-            const _bind$5 = _M0MPB3Map3getGlAyE(self.device_memory, _dst_ptr);
-            if (_bind$4 === undefined) {
-              return 200005;
-            } else {
-              const _Some$6 = _bind$4;
-              const _src = _Some$6;
-              if (_bind$5 === undefined) {
-                return 200005;
-              } else {
-                const _Some$7 = _bind$5;
-                const _dst = _Some$7;
-                const n = _M0FP37walkzzz4cann4mock15mock__copy__len(_dst_size, _dst.length, _src.length);
-                let _tmp$4 = 0;
-                while (true) {
-                  const i = _tmp$4;
-                  if (i < n) {
-                    if (i >>> 0 < _dst.length) {
-                      _dst[i] = i >>> 0 < _src.length ? _src[i] : $oob();
-                    } else {
-                      $oob();
-                    }
-                    _tmp$4 = i + 1 | 0;
-                    continue;
-                  } else {
-                    break;
-                  }
-                }
-                return 0;
-              }
-            }
+            const _Some$4 = mem_opt;
+            const _src = _Some$4;
+            return _M0MP37walkzzz4cann4mock10MockAclApi17copy__to__outputs(self, _outs, _src);
           }
         }
       }
@@ -2623,8 +2685,12 @@ function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi21aclmdl
   if (status !== 0) {
     return status;
   }
-  _M0MPB3Map6removeGlbE(self.descs_ready, desc.raw);
-  return 0;
+  if (_M0MPB3Map8containsGlbE(self.descs_ready, desc.raw)) {
+    _M0MPB3Map6removeGlbE(self.descs_ready, desc.raw);
+    return 0;
+  } else {
+    return 200005;
+  }
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi17aclmdl__get__desc(self, desc, model_id) {
   const status = _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self);
@@ -2639,36 +2705,58 @@ function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi17aclmdl
   }
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi24aclmdl__get__num__inputs(self, desc) {
-  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) ? 1n : 0n;
+  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) ? self.io_shape.num_inputs : 0n;
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi25aclmdl__get__num__outputs(self, desc) {
-  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) ? 1n : 0n;
+  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) ? self.io_shape.num_outputs : 0n;
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi35aclmdl__get__input__size__by__index(self, desc, index) {
-  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) && BigInt.asUintN(64, index) === BigInt.asUintN(64, 0n) ? 16n : 0n;
+  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) && (BigInt.asIntN(64, index) >= BigInt.asIntN(64, 0n) && BigInt.asIntN(64, index) < BigInt.asIntN(64, self.io_shape.num_inputs)) ? self.io_shape.input_size : 0n;
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi36aclmdl__get__output__size__by__index(self, desc, index) {
-  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) && BigInt.asUintN(64, index) === BigInt.asUintN(64, 0n) ? 16n : 0n;
+  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) && (BigInt.asIntN(64, index) >= BigInt.asIntN(64, 0n) && BigInt.asIntN(64, index) < BigInt.asIntN(64, self.io_shape.num_outputs)) ? self.io_shape.output_size : 0n;
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi24aclmdl__get__input__dims(self, desc, index) {
   const status = _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self);
   if (status !== 0) {
     return { _0: status, _1: new _M0TPB5ArrayGlE([], 0) };
   }
-  return !_M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) ? { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) } : BigInt.asUintN(64, index) === BigInt.asUintN(64, 0n) ? { _0: 0, _1: new _M0TPB5ArrayGlE([1n, 4n], 2) } : { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) };
+  if (!_M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc)) {
+    return { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) };
+  } else {
+    if (BigInt.asIntN(64, index) >= BigInt.asIntN(64, 0n) && BigInt.asIntN(64, index) < BigInt.asIntN(64, self.io_shape.num_inputs)) {
+      if (4n === 0n) {
+        $panic();
+      }
+      return { _0: 0, _1: new _M0TPB5ArrayGlE([1n, BigInt.asUintN(64, BigInt.asIntN(64, self.io_shape.input_size) / BigInt.asIntN(64, 4n))], 2) };
+    } else {
+      return { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) };
+    }
+  }
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi25aclmdl__get__output__dims(self, desc, index) {
   const status = _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self);
   if (status !== 0) {
     return { _0: status, _1: new _M0TPB5ArrayGlE([], 0) };
   }
-  return !_M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) ? { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) } : BigInt.asUintN(64, index) === BigInt.asUintN(64, 0n) ? { _0: 0, _1: new _M0TPB5ArrayGlE([1n, 4n], 2) } : { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) };
+  if (!_M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc)) {
+    return { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) };
+  } else {
+    if (BigInt.asIntN(64, index) >= BigInt.asIntN(64, 0n) && BigInt.asIntN(64, index) < BigInt.asIntN(64, self.io_shape.num_outputs)) {
+      if (4n === 0n) {
+        $panic();
+      }
+      return { _0: 0, _1: new _M0TPB5ArrayGlE([1n, BigInt.asUintN(64, BigInt.asIntN(64, self.io_shape.output_size) / BigInt.asIntN(64, 4n))], 2) };
+    } else {
+      return { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) };
+    }
+  }
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi30aclmdl__get__input__data__type(self, desc, index) {
-  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) ? 0 : 100000;
+  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) && (BigInt.asIntN(64, index) >= BigInt.asIntN(64, 0n) && BigInt.asIntN(64, index) < BigInt.asIntN(64, self.io_shape.num_inputs)) ? 0 : 100000;
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi31aclmdl__get__output__data__type(self, desc, index) {
-  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) ? 0 : 100000;
+  return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) && (BigInt.asIntN(64, index) >= BigInt.asIntN(64, 0n) && BigInt.asIntN(64, index) < BigInt.asIntN(64, self.io_shape.num_outputs)) ? 0 : 100000;
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi23aclmdl__create__dataset(self) {
   const _p = self.next_id;
@@ -2758,7 +2846,7 @@ function _M0MP37walkzzz4cann7runtime5Model10from__descGRP37walkzzz4cann4mock10Mo
   const input_sizes = new _M0TPB5ArrayGmE([], 0);
   const input_dims = new _M0TPB5ArrayGRPB5ArrayGlEE([], 0);
   const input_dtypes = new _M0TPB5ArrayGiE([], 0);
-  let _tmp = _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1297GRP37walkzzz4cann4mock10MockAclApiE;
+  let _tmp = _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1319GRP37walkzzz4cann4mock10MockAclApiE;
   while (true) {
     const i = _tmp;
     if (BigInt.asIntN(64, i) < BigInt.asIntN(64, num_inputs)) {
@@ -2784,7 +2872,7 @@ function _M0MP37walkzzz4cann7runtime5Model10from__descGRP37walkzzz4cann4mock10Mo
   const output_sizes = new _M0TPB5ArrayGmE([], 0);
   const output_dims = new _M0TPB5ArrayGRPB5ArrayGlEE([], 0);
   const output_dtypes = new _M0TPB5ArrayGiE([], 0);
-  let _tmp$2 = _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1298GRP37walkzzz4cann4mock10MockAclApiE;
+  let _tmp$2 = _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1320GRP37walkzzz4cann4mock10MockAclApiE;
   while (true) {
     const i = _tmp$2;
     if (BigInt.asIntN(64, i) < BigInt.asIntN(64, num_outputs)) {
@@ -3437,6 +3525,6 @@ function _M0FP37walkzzz4cann10playground18cann__dtype__table() {
       break;
     }
   }
-  return _M0MPC15array5Array4joinGsE(lines, _M0FP37walkzzz4cann10playground18cann__dtype__tableN6recordS1452);
+  return _M0MPC15array5Array4joinGsE(lines, _M0FP37walkzzz4cann10playground18cann__dtype__tableN6recordS1474);
 }
 export { _M0FP37walkzzz4cann10playground13cann__version as cann_version, _M0FP37walkzzz4cann10playground25cann__identity__inference as cann_identity_inference, _M0FP37walkzzz4cann10playground22cann__identity__inject as cann_identity_inject, _M0FP37walkzzz4cann10playground21cann__describe__error as cann_describe_error, _M0FP37walkzzz4cann10playground18cann__dtype__table as cann_dtype_table }

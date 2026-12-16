@@ -56,7 +56,7 @@ You can browse and install extra skills here:
 
 华为昇腾 CANN 的 MoonBit 绑定：AscendCL 设备/上下文/流/内存管理 + OM 模型加载与推理 + Mock 后端 + Tensor 工具。
 
-- 模块名：`walkzzz/cann`，版本 0.1.2，Apache-2.0 许可证
+- 模块名：`walkzzz/cann`，版本 0.1.3，Apache-2.0 许可证
 - moon 工具链：0.1.20261126
 - 本机无 Ascend 硬件与 CANN toolkit：开发/测试用 `@mock.MockAclApi`（纯 MoonBit 恒等模型 + 错误注入）；`@acl.NativeAclApi` 供昇腾设备消费方使用（extern "C" 直连 libascendcl，仅 native 后端）
 
@@ -102,16 +102,16 @@ CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/
 
 ### 测试与门禁
 
-四后端（wasm / wasm-gc / js / native）各 38 测试，共 152：
+四后端（wasm / wasm-gc / js / native）各 73 测试，共 292：
 
 | 包 | 黑盒 | 白盒 |
 |---|---|---|
-| core | 6 | 2 |
-| mock | 5 | — |
-| runtime | 17 | — |
-| tensor | 4 | — |
+| core | 10 | 2 |
+| mock | 20 | — |
+| runtime | 35 | — |
+| tensor | 6 | — |
 
-mock 后端的观测接口（`live_*` / `init_calls` / `finalize_calls` / `set_fail_at` / `reset_call_count`）是**测试基础设施**，不要在生产路径使用；`aclrtMalloc` 以 `0xCD` 毒化模拟真机未初始化显存。
+mock 后端的观测接口（`live_*` / `init_calls` / `finalize_calls` / `set_fail_at` / `reset_call_count` / `calls` / `set_io_shape`）是**测试基础设施**，不要在生产路径使用；`aclrtMalloc` 以 `0xCD` 毒化模拟真机未初始化显存。新增 mock 语义时先问一句「这条路径在 mock 上可观测吗」，否则用例结构上就发现不了缺陷（`docs/test-audit-20261216.md` 的 CD-05..CD-09 全部源于此）。
 
 ```bash
 moon fmt    --check
@@ -119,6 +119,9 @@ moon check  --target all --warn-list +73 --deny-warn
 moon build  --target all --warn-list +73 --deny-warn
 moon test   --target all --warn-list +73 --deny-warn
 moon info   --target all
+node scripts/check_consistency.mjs
+node scripts/check_docs.mjs
+node scripts/coverage.mjs            # 核心 98.5%，阈值 98%
 ```
 
 注意：`acl` 包 `supported_targets = "native"`，其余包四后端全绿；Windows 下 PowerShell 运行 `moon` 命令判断成败用 `$LASTEXITCODE`（`2>&1` 会使 `$?` 为 false）。

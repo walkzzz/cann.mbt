@@ -6,17 +6,17 @@
 - 方向：基础库 / AI 算力基础设施绑定
 - 仓库：https://github.com/walkzzz/cann.mbt
 - 在线演示：https://walkzzz.github.io/cann.mbt/（浏览器内 mock 推理，无后端）
-- 版本：v0.1.2（描述语义修复，2026-12-09 已发布至 mooncakes.io）（模块名 `walkzzz/cann`，2026-12-08 验证；v0.1.0 于 2026-12-03 首发）
+- 版本：v0.1.3（全量审计整改，2026-12-16 已发布至 mooncakes.io）（模块名 `walkzzz/cann`；v0.1.0 于 2026-12-03 首发）
 - 许可证：Apache-2.0；ACL 常量与错误码语义核对自 CANN 官方头文件（acl_base.h /
   acl_rt.h / acl_mdl.h），未复制任何上游代码，绑定层全部自研
-- 当前提交：main 分支 HEAD（2026-12-09，0.1.2 描述语义修复已合入）
+- 当前提交：main 分支 HEAD（2026-12-16，0.1.3 审计整改已合入，tag `v0.1.3`）
 
 **项目简介**
 
 cann 是 MoonBit 对华为昇腾 CANN（AscendCL）的首个绑定：一套 `pub(open) trait AclApi`
 （37 方法）抽象 AscendCL 全流程——设备/上下文/流、设备内存、OM 模型加载与推理，
 泛型分发纯 MoonBit Mock 后端与 extern "C" 本机后端。无昇腾硬件即可用 Mock 完成
-全部开发、测试与 CI（四后端各 38 测试，共 152），换上 `NativeAclApi` 即直连昇腾 NPU。
+全部开发、测试与 CI（四后端各 73 测试，共 292；核心覆盖率 98.5%），换上 `NativeAclApi` 即直连昇腾 NPU。
 
 **生态空白核实**
 
@@ -80,11 +80,13 @@ tensor（DType + 形状 + 字节负载，构造校验 numel × element_size） �
 moon fmt    --check
 moon check  --target all --warn-list +73 --deny-warn
 moon build  --target all --warn-list +73 --deny-warn
-moon test   --target all --warn-list +73 --deny-warn   # 38 × 4 = 152
+moon test   --target all --warn-list +73 --deny-warn   # 73 × 4 = 292
 moon info   --target all                               # 接口漂移检查
 moon run cmd/main --target native                      # mock 恒等推理冒烟
 node scripts/check_consistency.mjs                     # 文档数字复算（版本/方法数/用例数/包数）
 node scripts/check_playground.mjs                      # Pages 产物导出面与版本
+node scripts/coverage.mjs                              # 覆盖率汇总（核心 98.5%，阈值 98%）
+node scripts/check_docs.mjs                            # 文档治理 DG1–DG12
 ```
 
 - CI：三 OS × 四后端测试矩阵（debug 与 release 各一轮）+ 质量作业（格式/文档数字一致性/
@@ -103,8 +105,28 @@ node scripts/check_playground.mjs                      # Pages 产物导出面�
 | D6 close 非幂等 | 关闭后仍可 `execute` | `closed` 守卫 + `is_closed()` |
 
 - 测试 20 → 38（四后端 152），故障注入覆盖执行期 9 个可失败点与清理期失败
-- 覆盖率 453/725 = 62.5%；剔除 native-only FFI、示例与 playground 后可测面 86.0%（453/527）
+- 覆盖率 453/725 = 62.5%；剔除 native-only FFI、示例与 playground 后可测面 86.0%（453/527）<!-- metrics:history v0.1.1 -->
 - 独立评审 13/20（`docs/fusion-review-0.1.1.md`）；三项未落地：需求域质量属性场景、真机冒烟判据、缺陷台账→需求→测试闭环
+
+**全量审计整改（v0.1.3，2026-12-16）**
+
+对 7 包生产代码做逐行审计 + 四后端基线 + native 插桩覆盖率 + C 适配层 ABI 审查，共发现并修复 9 项缺陷（台账 `docs/test-audit-20261216.md`）：
+
+| 缺陷 | 后果 | 修复 |
+|---|---|---|
+| CD-01 `set_current_context` 递减存活计数 | 真实上下文泄漏被误减掩盖 | 删递减，切换不改变计数 |
+| CD-02 `ACL_MAX_TENSOR_NAME_LEN` 手抄为 128（真值 256） | 真机 `dimCount` 读错位，维度**静默变空** | `__has_include` 优先用官方头，手抄值改 256 |
+| CD-03 孤立代理项编码 | 编出非法 UTF-8 | 替换为 U+FFFD |
+| CD-04 `length*3+1` int32 溢出 | 堆越界写风险 | 入口显式拒绝 |
+| CD-05 未知描述句柄返回 0 | double-destroy 测不出 | 返回 200005 |
+| CD-06 `get_*_data_type` 忽略索引 | 越界路径永不可测 | 加索引与填充校验 |
+| CD-07 mock 只能 1 进 1 出 | 多输入/多输出分支**从未执行** | 新增 `MockIoShape` + `set_io_shape` |
+| CD-08 `raise_invalid_shape` 零调用 | 死 API，错误入口分裂 | 统一走该函数 |
+| CD-09 输出尾部残留 `0xCD` | 「输出未写满」类断言误判 | 模型侧先清零再拷入 |
+
+- 测试 38 → **73**（四后端 292）；核心覆盖率 **529/537 = 98.5%**（8/9 文件 100%）
+- 新增门禁：`scripts/coverage.mjs`（阈值 98%）、`scripts/check_docs.mjs`（DG1–DG12）
+- 已知边界 13 条（`docs/known-gaps.md`），整改说明见 `docs/response-to-review-202612.md`
 - 证据分级：D1/D2 有「修复前红灯」，D3–D6 为先改后测，未冒充「已验证」
 
 **移植边界**

@@ -28,6 +28,9 @@ jobs:
       - name: docs consistency (version / API 方法数 / 测试数 / 包数)
         run: node scripts/check_consistency.mjs
 
+      - name: docs governance (DG1–DG12)
+        run: node scripts/check_docs.mjs
+
       - name: moon check (strict, all targets)
         run: moon check --target all --warn-list +73 --deny-warn
 

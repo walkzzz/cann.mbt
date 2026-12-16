@@ -1,0 +1,132 @@
+# 已知边界（真话台账）
+
+> 状态：【现行 · 0.1.3】｜责任：walkzzz｜更新：2026-12-16
+
+本文件登记**当前确实存在、但暂不打算消除**的边界。每条都写清「是什么 / 影响 / 为什么不修 / 如何缓解」。
+README 与提案只写能力，不写这里未兑现的承诺；评审若发现能力声明与实现不一致，以本文件为准。
+
+编号规则：`CG-xx`（Cann Gap）。新增边界必须同时登记在这里，并在 `docs/TEST_REPORT.md` 的「覆盖缺口」一节引用编号。
+
+---
+
+## CG-01 `acl/native_api.mbt` 无覆盖率（106 个插桩点，0 覆盖）
+
+**是什么**：`acl` 包只在 native 后端编译，`NativeAclApi` 的每个方法都直接 `extern "C"` 调 `libascendcl`。
+本机与 CI 均无 Ascend 硬件与 CANN toolkit，因此任何测试都无法执行这些路径。
+
+**影响**：这 106 个点不是「没测」，而是「无法在没有设备的机器上测」。任何声称 acl 包已被测试覆盖的说法都是错的。
+
+**为什么不修**：要跑起来必须有 `libascendcl.so` 与昇腾设备；用假 `.so` 桩可以骗过链接，但那只验证「符号名对得上」，不验证 ABI 布局与真机语义，容易给出虚假的安全感。
+
+**缓解**：
+1. `acl/cann_stub.c` 编译期用 `__has_include(<acl/acl.h>)` 探测官方头：装了 CANN 时**一律用官方头**，不存在手抄常量与真机结构体错位的风险（见 CG-05）。
+2. `ACL_*` 错误码、`aclrtMemcpyKind`、`aclrtMallocPolicy`、`aclrtRunMode` 的数值在 `core/acl_error_codes.mbt` 集中定义，并由 `core_test.mbt` 的「ACL 错误码常量与官方数值一致」逐个钉死——数值写错会立刻红。
+3. 真机接入前必须自做冒烟（`cmd/main` 就是为此准备的示例）。
+
+---
+
+## CG-02 `cmd/main/main.mbt` 覆盖率为 0（26 点）
+
+**是什么**：命令行示例，内容是把 `Cann::open` / `Model::load` / `execute` 串起来的演示流程与打印。
+**影响**：无。它不是库代码，不对外提供 API。
+**为什么不修**：为示例写单测只验证「示例自己没错」，价值低于同等工作量投到 runtime。
+**缓解**：`moon build --target native cmd/main` 保证它随版本可编译；CI 的 native job 会构建它。
+
+---
+
+## CG-03 `playground/playground.mbt` 覆盖率为 0（66 点）
+
+**是什么**：JS 导出层（`extern "js"`），把纯 MoonBit 能力暴露给展示页。
+**影响**：展示页若与库脱节，用户看到的是旧行为。
+**为什么不修**：导出层无逻辑分支，行为由 `scripts/check_playground.mjs` 静态校验（12 个导出名、调用签名、页面钩子）。
+**缓解**：`check_playground.mjs` 在 CI 与本地 pre-commit 中执行。
+
+---
+
+## CG-04 mock 中 8 个不可达防御臂
+
+**是什么**：`mock/mock_api.mbt` 有 8 个行点（`copy_to_outputs` 的 `break` 与三处 `status = 200005`、`run_identity` 的一处 `100017` 与三处 `200005`）属于「内部 Map 状态自相矛盾」才会进入的分支。
+**影响**：不影响任何可观测行为；构造它们需要在 mock 内部制造不一致，等价于自己骗自己。
+**为什么不修**：为 8 个点引入后门会污染 mock 的语义可信度。
+**缓解**：保留代码（防止未来重构时误删），在此登记为不可达；`coverage.mjs` 的核心阈值 98% 已把它们计入分母。
+
+---
+
+## CG-05 `cann_stub.c` 在手抄 AscendCL 声明时的结构性风险
+
+**是什么**：为了让 C 适配层在没装 CANN 的机器上也能编译，`cann_stub.c` 在没有官方头时自己声明 `aclmdlIODims` 等类型。
+**影响**：若手抄的 `ACL_MAX_TENSOR_NAME_LEN` 与真机不一致，`aclmdlGetInputDims` 会按真机布局写入、我们按手抄布局读出，`dimCount` 落在错位偏移上——结果是**维度静默变成空数组，不报错**。
+**为什么不修**：无官方头时无法在编译期校验布局。
+**缓解**：已改为 `__has_include(<acl/acl.h>)` 优先；真机编译时走官方头，手抄声明只在无 CANN 的构建机上生效（那台机器也不会真的调用这些 extern）。手抄值取 CANN 7.x/8.x 的 `acl_base.h`（`ACL_MAX_TENSOR_NAME_LEN = 256`、`ACL_MAX_DIM_CNT = 128`）。
+
+---
+
+## CG-06 `aclmdlGet*DataType` 没有独立的 status 通道
+
+**是什么**：AscendCL 的 `aclmdlGetInputDataType` / `aclmdlGetOutputDataType` 直接返回 `aclDataType`，不返回 `aclError`。
+**影响**：越界索引时官方实现返回的错误码（100000）只能塞进 dtype 返回值；本仓按同一约定处理，并在 `core.dtype.from_acl` 层面把非法值识别为「未知 dtype」。
+**为什么不修**：改不了官方 ABI。
+**缓解**：`Model::from_desc` 的索引上界来自 `num_inputs`/`num_outputs`，正常后端不会越界；mock 在越界时返回 100000 并有用例固化。
+
+---
+
+## CG-07 `aclmdlGet*SizeByIndex` 无 status，0 与错误不可区分
+
+**是什么**：官方 API 返回 `size_t`，越界与「该输入 0 字节」都得到 0。
+**影响**：动态 shape 模型或描述损坏时，`input_sizes[i] == 0` 会被当作合法零长度输入继续推理。
+**为什么不修**：同上，官方签名没有错误通道。
+**缓解**：`execute` 对每个输入做 `input.length() <= input_sizes[i]` 校验；零长度缓冲区仍会 `aclrtMemset` 一次，不会把未初始化显存当数据。
+
+---
+
+## CG-08 `Model::unload` 只能调用一次
+
+**是什么**：`Model` 是值类型、字段不可变，没有 `unloaded` 标志。第二次 `unload` 会对已销毁的描述再调 `aclmdlDestroyDesc`，返回 `200005` 并上抛。
+**影响**：重复卸载会抛错，而不是静默成功。
+**为什么不修**：把 `unloaded` 做成 `mut` 会破坏 `Model` 的不可变值语义，收益不足以抵消复杂度。
+**缓解**：`runtime_test.mbt` 的「unload 重复调用第二次返回无效设备（double-destroy 可观测）」把该行为钉死；文档在 API 说明中写明「一次装载对应一次卸载」。
+
+---
+
+## CG-09 `Cann::close` 失败后不可重试
+
+**是什么**：`close` 先把 `closed` 置为 `true`，再逐步销毁流/上下文、复位设备、`aclFinalize`。任一步失败后抛首个错误码，但会话已标记关闭，重试 `close` 是空操作。
+**影响**：失败那一步留下的资源（例如未销毁的流）在进程结束前不会再被释放。
+**为什么不修**：若失败不置位，半销毁的会话仍可被 `execute` 使用——use-after-free 比资源泄漏严重得多。安全优先。
+**缓解**：`close` 的四个步骤逐一尝试、不中断后续释放（用例「close 在销毁流失败时仍释放上下文并 finalize」等三条覆盖各步），把「能释放的都释放掉」做到极限；失败后 `execute` 被拒绝也有用例固化。
+
+---
+
+## CG-10 `core::numel` 不做溢出检查
+
+**是什么**：`numel` 直接连乘，超出 `Int64` 时按补码回绕。
+**影响**：直接用它算巨大形状会得到错误（甚至负数）的元素数。
+**为什么不修**：保留一个零开销版本用于已知安全的内部路径。
+**缓解**：文档字符串已写明溢出语义；`Tensor::from_bytes`、`numel_checked` 等对外路径一律走带检查版本，并有溢出用例。
+
+---
+
+## CG-11 动态 shape 模型未支持
+
+**是什么**：未实现 `aclmdlSetDynamicBatchSize` / `aclmdlSetDynamicHWSize` / `aclmdlSetInputDynamicDims` 等动态维度接口。
+**影响**：只能跑静态 shape 的 OM 模型。
+**为什么不修**：动态 shape 需要与模型编译档（`--input_shape_range`）配合，属于下一阶段特性。
+**缓解**：`ROADMAP.md` 把它列为后续项，不在 README 能力声明中出现。
+
+---
+
+## CG-12 `execute` 失败路径的清理结果被丢弃
+
+**是什么**：`execute` 用 `errdefer ignore(cleanup_execution(...))`：失败路径上若清理也失败，只保留原始错误。
+**影响**：失败路径可能同时存在「原错误」与「清理失败」，后者不可见。
+**为什么不修**：MoonBit 的 `errdefer` 不能再抛第二个错误；覆盖原错会让真正原因丢失。
+**缓解**：成功路径的清理结果**强制** `check_acl`（有用例「清理阶段数据缓冲销毁失败仍继续释放并上抛」等两条覆盖），失败路径的清理仍是「尽力全做、不中断」。
+
+---
+
+## CG-13 无昇腾真机冒烟记录
+
+**是什么**：本仓所有 native 结论都来自 mock 后端与静态审计，没有在真实 Ascend 设备上跑过端到端推理。
+**影响**：README 的能力描述不等于「已在真机验证」。
+**为什么不修**：当前开发环境无昇腾硬件。
+**缓解**：README 与提案都明确写「mock 绿灯只证明 mock 语义下正确，不等于真机可用」；真机接入步骤写在 `docs/ci-cd.md`。

@@ -76,3 +76,106 @@ test "core: DType 全量 to_acl / from_acl / element_size" {
     assert_true(@core.DType::from_acl(code) is Some(_))
   }
 }
+
+///|
+test "core: ACL 错误码常量与官方数值一致" {
+  // 数值写错会让错误映射整体偏移，故逐个钉死（来源：acl_base.h / acl_rt.h）
+  assert_eq(@core.ACL_ERROR_NONE, 0)
+  assert_eq(@core.ACL_ERROR_INVALID_PARAM, 100000)
+  assert_eq(@core.ACL_ERROR_UNINITIALIZE, 100001)
+  assert_eq(@core.ACL_ERROR_REPEAT_INITIALIZE, 100002)
+  assert_eq(@core.ACL_ERROR_INVALID_FILE, 100003)
+  assert_eq(@core.ACL_ERROR_INVALID_MODEL_ID, 100011)
+  assert_eq(@core.ACL_ERROR_MODEL_INPUT_NOT_MATCH, 100017)
+  assert_eq(@core.ACL_ERROR_REPEAT_FINALIZE, 100037)
+  assert_eq(@core.ACL_ERROR_BAD_ALLOC, 200000)
+  assert_eq(@core.ACL_ERROR_API_NOT_SUPPORT, 200001)
+  assert_eq(@core.ACL_ERROR_INVALID_DEVICE, 200002)
+  assert_eq(@core.ACL_ERROR_MEMORY_ADDRESS_UNALIGNED, 200003)
+  assert_eq(@core.ACL_ERROR_INVALID_RESOURCE_HANDLE, 200005)
+  assert_eq(@core.ACL_ERROR_STORAGE_OVER_LIMIT, 300000)
+  assert_eq(@core.ACL_ERROR_INTERNAL_ERROR, 500000)
+  assert_eq(@core.ACL_ERROR_FAILURE, 500001)
+  assert_eq(@core.ACL_MEMCPY_H2D, 1)
+  assert_eq(@core.ACL_MEMCPY_D2H, 2)
+  assert_eq(@core.ACL_MEM_MALLOC_HUGE_FIRST, 0)
+  assert_eq(@core.ACL_DEVICE, 0)
+  assert_eq(@core.ACL_HOST, 1)
+}
+
+///|
+test "core: describe_acl_error 覆盖全部已登记错误码" {
+  let cases : Array[(Int32, String)] = [
+    (100000, "参数无效"),
+    (100001, "尚未初始化"),
+    (100002, "重复初始化"),
+    (100003, "文件无效"),
+    (100004, "写文件失败"),
+    (100007, "文件缺少属性"),
+    (100008, "文件属性无效"),
+    (100011, "无效的模型 id"),
+    (100017, "模型输入不匹配"),
+    (100018, "模型输出不匹配"),
+    (100037, "重复执行 aclFinalize"),
+    (200000, "内存分配失败"),
+    (200001, "API 不支持"),
+    (200002, "无效的设备"),
+    (200003, "内存地址未对齐"),
+    (200004, "资源不匹配"),
+    (200005, "无效的资源句柄"),
+    (300000, "存储超限"),
+    (500000, "内部错误"),
+    (500001, "通用失败"),
+  ]
+  for pair in cases {
+    let (code, text) = pair
+    assert_eq(@core.describe_acl_error(code), text)
+  }
+  assert_eq(@core.describe_acl_error(0), "未知错误码 0")
+  assert_eq(@core.describe_acl_error(123456), "未知错误码 123456")
+}
+
+///|
+test "core: describe_error 覆盖四种错误变体" {
+  assert_eq(
+    @core.describe_error(AclError(100011)),
+    "ACL 错误 100011: 无效的模型 id",
+  )
+  assert_eq(
+    @core.describe_error(InvalidShape("维度 0")),
+    "无效形状: 维度 0",
+  )
+  assert_eq(
+    @core.describe_error(InvalidTensor("字节数")),
+    "无效张量: 字节数",
+  )
+  assert_eq(
+    @core.describe_error(InvalidState("已关闭")),
+    "无效状态: 已关闭",
+  )
+  // 未知 ACL 码经 describe_error 也应落到兜底文案
+  assert_eq(
+    @core.describe_error(AclError(1)),
+    "ACL 错误 1: 未知错误码 1",
+  )
+}
+
+///|
+test "core: 溢出型形状的报错文案可读" {
+  let overflow = try {
+    ignore(@core.numel_checked([9223372036854775807L, 2L]))
+    ""
+  } catch {
+    InvalidShape(message) => message
+    _ => "非预期错误类型"
+  }
+  assert_true(overflow.contains("溢出"))
+  let negative = try {
+    ignore(@core.validate_dims([2L, 0L]))
+    ""
+  } catch {
+    InvalidShape(message) => message
+    _ => "非预期错误类型"
+  }
+  assert_true(negative.contains("必须 >= 1"))
+}

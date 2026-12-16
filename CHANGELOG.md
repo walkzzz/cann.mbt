@@ -2,6 +2,43 @@
 
 本项目所有显著变更记录于此，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [0.1.3] - 2026-12-16
+
+> 已发布至 mooncakes.io（`walkzzz/cann@0.1.3`）。
+
+本轮是**按测试系统理论做的全量审计整改**：读完 7 包全部生产代码、跑四后端基线、跑 native 插桩覆盖率、逐行定位未覆盖点、对 C 适配层做 ABI 审查。
+详细台账见 `docs/test-audit-20261216.md`（9 项缺陷），已知边界见 `docs/known-gaps.md`（13 条）。
+
+### Fixed — ABI 与静默错误（2 项，最高优先）
+
+- **`aclmdlIODims` 手抄常量错位**（`acl/cann_stub.c`）：`ACL_MAX_TENSOR_NAME_LEN` 写成 128，与 CANN `acl_base.h` 的 256 不一致。真机上 `aclmdlGetInputDims` 按 256 布局写入 `dimCount`，我们按 128 偏移读，读到名字区尾部的 0 —— **维度静默变成空数组，不报错**。修复：`__has_include(<acl/acl.h>)` 探测，装了 CANN 一律用官方头；无官方头时才用自声明（值改 256，注释写明错位后果）。
+- **孤立代理项编出非法 UTF-8**（`cann_utf16_to_utf8`）：`0xD800..0xDFFF` 未配对时按 3 字节直接编码。修复：统一替换为 U+FFFD，保证输出恒为合法 UTF-8。
+- 顺带：`length * 3 + 1` 的 int32 溢出加显式守卫（返回 NULL，调用方按 `BAD_ALLOC` 处理）。
+
+### Fixed — mock 语义失真（测谎仪级，5 项）
+
+- `aclrt_set_current_context` 在 mock 里递减 `live_contexts` —— 切换当前上下文不销毁上下文，这次误减会**掩盖真实泄漏**。已删。
+- `aclmdl_destroy_desc` 对未知句柄返回 0（其它 destroy 都返回 200005）—— double-destroy 测不出来。改为 200005。
+- `aclmdl_get_*_data_type` 忽略索引 —— 越界路径永远测不到。改为越界/未填充返回 100000。
+- mock 只能造 1 输入 1 输出 —— `execute` 的多输入/多输出循环**从未被执行过**。新增 `MockIoShape` 与 `set_io_shape`，元数据接口按 shape 返回。
+- `run_identity` 只写 `min(输入, 输出)` 字节，输出尾部残留 `0xCD` 毒化值。改为模型侧先清零再拷入（等价"模型写满输出"）。
+
+### Changed — 内部一致性
+
+- `core/shape.mbt` 改走 `raise_invalid_shape`（该函数此前全仓零调用，属死 API）；`numel` 补写「不做溢出检查、溢出回绕、对外路径一律用 `numel_checked`」。
+- 新增 `mock.calls()` 观测接口，把"单次 execute 的可失败调用数 = 15"钉成契约，供故障注入定位。
+
+### Added — 测试与门禁
+
+- 用例 38 → **73**（四后端各 73，共 292 次运行）。新增覆盖：多输入多输出、sync 失败、close 四步各自失败、unload 第二步失败、load 阶段回滚、清理阶段失败、double-destroy、全部 ACL 错误码常量与文案、张量溢出、标量形状、mock 未知句柄矩阵。
+- 新增 `scripts/coverage.mjs`：三层口径（全仓 / 核心 / 阈值 98%），核心 529/537 = **98.5%**；`--run` 一键重建、`--json` 机器可读。
+- 新增 `scripts/check_docs.mjs`（DG1–DG12）：状态抬头、数字唯一来源、版本前瞻、历史数字标记、相对链接、索引覆盖、边界编号连续、缺陷编号唯一、残留标记、覆盖率交叉校验、单一 H1、强断言禁词。
+- 新增 `docs/metrics.json`（数字唯一来源）、`docs/known-gaps.md`（13 条）、`docs/TEST_REPORT.md`、`docs/test-audit-20261216.md`、`docs/README.md`（索引）、`docs/response-to-review-202612.md`。
+
+### Coverage
+
+核心 529/537 = 98.5%（native 插桩，单次合并 17 个 trace）。8 个 100% 文件：`core/{dtype,shape,handles,cann_error,acl_error_codes}`、`runtime/{cann,model}`、`tensor/tensor`。唯一未满的是 `mock/mock_api.mbt` 278/286，缺口为 8 个不可达防御臂（CG-04）。
+
 ## [0.1.2] - 2026-12-09
 
 > 已于 2026-12-09 发布至 mooncakes.io（`walkzzz/cann@0.1.2`），`moon search cann` 验证。

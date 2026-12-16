@@ -1,8 +1,9 @@
 #!/bin/sh
-# 提交前门禁：格式、编译告警、文档数字一致性。
-# 全量测试与产物校验在 CI（.github/workflows/stable_check.yml）中执行。
+# 提交前门禁：格式、编译告警、文档数字一致性、文档治理（DG1–DG12）。
+# 全量测试、覆盖率与产物校验在本地手动 + CI（.github/workflows/stable_check.yml）执行。
 set -e
 
 moon fmt --check
 moon check --warn-list +73 --deny-warn
 node scripts/check_consistency.mjs
+node scripts/check_docs.mjs

@@ -252,8 +252,8 @@ enum Device {
 | 内存池、ONNX 导入、训练、算子（matmul/conv） | 未实现，列入 `ROADMAP.md` M2–M6 | 首个版本只做「同步推理最小闭环」，避免声明未验证能力 |
 | 自动析构释放（类 Drop） | `errdefer` 逆序回滚 + 显式 `close`/`unload`（0.1.1 起幂等且不短路） | MoonBit 无确定性析构钩子，改为显式生命周期 + 失败路径补偿 |
 
-已交付能力与实测口径（2026-12-24 复测，v0.1.3）：37 方法 trait、四后端各 82 测试（328）、核心覆盖率
-537/545 = 98.5%（`node scripts/coverage.mjs`）、变异得分 18/18（`node scripts/mutation.mjs`）、文档治理门禁 DG1–DG12 全过、Pages 演示页版本 0.1.3（mooncakes 已发布）。
+已交付能力与实测口径（2026-12-24 复测，v0.1.4）：37 方法 trait、四后端各 82 测试（328）、核心覆盖率
+537/545 = 98.5%（`node scripts/coverage.mjs`）、变异得分 18/18（`node scripts/mutation.mjs`）、文档治理门禁 DG1–DG12 全过、Pages 演示页版本 0.1.4（mooncakes 已发布）。
 真机（昇腾）侧未验证——所有「正确性」结论的适用域都是 mock 语义，边界清单见
 `docs/known-gaps.md`（14 条），审计台账见 `docs/test-audit-20261216.md`（9 项缺陷）。
 

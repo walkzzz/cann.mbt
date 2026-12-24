@@ -1,4 +1,4 @@
-> 状态：【现行 · 0.1.3】｜责任：walkzzz｜更新：2026-12-24
+> 状态：【现行 · 0.1.4】｜责任：walkzzz｜更新：2026-12-24
 # CI/CD 与 GitHub Pages
 
 > 本文描述**实际在跑**的流水线，不描述计划；未固化为 workflow 的门禁单独列出并说明原因。
@@ -29,7 +29,7 @@
 | `node scripts/check_docs.mjs`（DG1–DG12） | 文档缺状态抬头、数字与 `metrics.json` 不一致、出现高于当前版本的前瞻版本号、覆盖率数字未限定来源、相对链接断裂、`docs/README.md` 漏登记、CG/CD 编号断号或重号、残留待补标记、`TEST_REPORT.md` 缺核心数字、单文件多 H1、出现没有证据支撑的强断言（如声称已在硬件上验证、宣称没有遗留缺陷） | 0.1.3 期间实际拦下 6 处：两份文档缺抬头、`ci-cd.md` 残留 `453/725` 旧数字、索引漏登记缺陷台账、DG11 把代码块内 `#` 注释误判为标题（脚本自身的假阳性，已修） |
 | `node scripts/check_licensing.mjs` + `node scripts/license_banner.mjs --check docs/playground.js` | 许可与分发 27 项（LIC1–LIC9）、产物许可头缺失 | 分发产物缺 NOTICE；许可头被重新构建覆盖掉 |
 | `node scripts/coverage.mjs --run`（**告警态** `continue-on-error`） | 核心覆盖率 < 98% | 未验证的 runner llvm 工具链（见 §6），先采信后转阻断（定律 4） |
-| `node scripts/system_metrics.mjs --repeats 1`（**告警态**） | S(t) 硬约束（p / cΔ / t_fb / f / MS / 核心覆盖 / 许可）任一不满足 | CI 冷启动下 cΔ 基线（`origin/$GITHUB_BASE_REF`）与 t_fb 口径与本地不同，需先采集命中率与误报 |
+| `node scripts/system_metrics.mjs --repeats 1`（**告警态**） | S(t) 硬约束（p / cΔ / t_fb / f / MS / 核心覆盖 / 许可）任一不满足 | CI 冷启动下 cΔ 基线（`origin/$GITHUB_BASE_REF`）与 t_fb 口径与本地不同，需先采集命中率与误报；cΔ 分母与 `coverage.mjs` 的 `EXCLUDED` 同口径，变更只落在排除面时置 `null` 并沿用上次 ĉ（CG-15） |
 | `node scripts/coverage.mjs`（**仅本地**） | 核心口径覆盖率低于 98% | — |
 | `node scripts/mutation.mjs`（**仅本地**） | 变异得分 < 60%（断言有效性） | 约 31 s 编译 18 个变异体，放 CI 会拖长反馈（定律 1），故只做本地门禁 |
 

@@ -310,7 +310,7 @@ function _M0TPB5ArrayGsE(param0, param1) {
   this.len = param1;
 }
 var _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2fcore_2fbuiltin_2eLogger = { method_0: _M0IPB13StringBuilderPB6Logger13write__string, method_1: _M0IP016_24default__implPB6Logger16write__substringGRPB13StringBuilderE, method_2: _M0IPB13StringBuilderPB6Logger11write__view, method_3: _M0IPB13StringBuilderPB6Logger11write__char, method_4: _M0IP016_24default__implPB6Logger28write__string__interpolationGRPB13StringBuilderE, method_5: _M0IP016_24default__implPB6Logger5writeGRPB13StringBuilderE };
-var _M0FP27walkzzz4cann7version = "0.1.3";
+var _M0FP27walkzzz4cann7version = "0.1.4";
 var _M0FPB4seed = _M0FPB12random__seed();
 var _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1333GRP37walkzzz4cann4mock10MockAclApiE = 0n;
 var _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1334GRP37walkzzz4cann4mock10MockAclApiE = 0n;

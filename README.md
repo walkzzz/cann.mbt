@@ -136,7 +136,7 @@ moon info   --target all
 - 状态向量 S(t) 与健康度可观测部分由 `node scripts/system_metrics.mjs --repeats 3` 采集，见 [docs/test-system-theory.md](docs/test-system-theory.md)
 - 接口漂移检查：`moon info` 产物纳入版本控制，CI `git diff --exit-code` 阻断未提交的接口变更
 - 许可与分发：本仓库 Apache-2.0（`LICENSE`）；分发的 `docs/playground.js` 内含 `moonbitlang/core` 编译输出，按 §4(d) 随附 `NOTICE`（含 core NOTICE 正文）与站点内许可副本，产物首行由 `scripts/license_banner.mjs` 注入许可头；门禁 `node scripts/check_licensing.mjs`（LIC1–LIC9 / 27 条）
-- 版本状态：`0.1.3` 已发布至 mooncakes.io（`moon search cann` 验证；全量审计整改，含 9 项缺陷修复，见 `CHANGELOG.md`）
+- 版本状态：`0.1.4` 已发布至 mooncakes.io（`moon search cann` 验证；含 9 项缺陷修复 + 测试系统理论整改，见 `CHANGELOG.md`）
 - 文档数字门禁：`node scripts/check_consistency.mjs` 复算版本/方法数/用例数/包数，不一致即红
 - Pages 产物语义门禁：`node scripts/check_playground.mjs` 校验导出面与版本，过期产物不部署
 - `moon run cmd/main --target native` 恒等推理示例冒烟通过

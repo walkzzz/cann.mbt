@@ -1,6 +1,6 @@
 # cann.mbt 迭代路线图（Roadmap）
 
-> 版本基线：v0.1.3（2026-12-16，已发布至 mooncakes.io）
+> 版本基线：v0.1.4（2026-12-24，已发布至 mooncakes.io）
 > 门禁基线：四后端（wasm / wasm-gc / js / native）各 82 测试共 328 全绿（含故障注入、泄漏断言与多 IO 路径）；核心覆盖率 537/545 = 98.5%（`node scripts/coverage.mjs`）；变异得分 MS = 18/18 = 100%（`node scripts/mutation.mjs`）；
 > `--warn-list +73 --deny-warn` 零警告零错误；`moon info` 接口漂移检查入库。
 

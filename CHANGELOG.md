@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+（暂无）
+
+## [0.1.4] - 2026-12-24
+
+> 已发布至 mooncakes.io（`walkzzz/cann@0.1.4`，`moon search cann` 可检索）。本轮把《测试系统理论（完善版）v1.2》逐条落到仓库：四层门禁、状态向量、变异得分、t_fb 三档口径，并把全部文档数字对齐实测。
+
 ### Fixed
 
 - **Mock 流同步语义**：`aclrt_synchronize_stream` 不再减少 `live_streams`（同步不等于销毁流）。
@@ -22,10 +28,16 @@
 ### Fixed — 度量工具（2026-12-24 第二轮复测）
 
 - **`scripts/mutation.mjs` 行尾敏感**：多行变异模式按 LF 书写，Windows 工作树为 CRLF 时 `M04`「匹配 0 次（应为 1）」并以 exit 2 中止。此类失败极易被当作环境噪声忽略，后果是元度量从「MS = 100%」静默退化为「没测」。修复：读入时统一归一化 `\r\n` → `\n`，脚本内注释写明成因；复跑 18 个变异体全部被杀死（约 31 s）。
+- **`scripts/system_metrics.mjs` 的 cΔ 与覆盖率门禁口径不一致**（发布 0.1.4 时暴露）：cΔ 按全部插桩行算分母，而 `coverage.mjs` 早已把 `playground/playground.mbt` 排除在核心口径外。发布提交只改导出版本号，于是 cΔ 变成 12/16 = 0.75，被 90% 硬约束判失败——同一份代码被两条门禁给出相反结论。修复：分母改为读取 `coverage.mjs` 的 `EXCLUDED`（单一事实源，解析失败即 exit 1），同时保留并打印「原始插桩口径」；变更只落在排除面时 cΔ 置 `null` 并写明原因，登记为 CG-15。
+- **`scripts/system_metrics.mjs` 把「无数据」当 0 算进 H**：cΔ 为 `null` 时 `ĉ` 直接取 0，H 由 0.3791 掉到 0.15，等于因为「这条指标本轮不适用」而惩罚健康度。修复：ĉ 沿用 `docs/metrics.json` 最近一次有效值并在输出与 `health.carriedFrom` 中标注「沿用」；连历史值都没有时 H 记为 `null` 而不是算出一个假数。
 
 ### Added — 门禁（定律 7：缺陷 → 门禁规则）
 
 - `scripts/check_consistency.mjs` 新增首页统计块比对（`<strong>N</strong><span>每后端测试</span>` 等 4 项）与「各 N 测试」「N × 4 测试」全出现处比对，堵住「数字与文字被标签隔开」的漏检写法。
+
+### Changed — 版本
+
+- `moon.mod` 与 `cann.mbt` 的 `version` 升为 `0.1.4`：0.1.3 于 2026-12-16 发布后，仓库又合入 9 项修复与测试系统理论整改，registry 工件已落后于源码，按语义化版本升补丁号重新发布；`docs/metrics.json`、`docs/index.html` 徽标、`AGENTS.md`、`README.md`、`ROADMAP.md`、申报书与技术方案同步。
 
 ### Changed — 文档（2026-12-24 第二轮复测）
 

@@ -1,6 +1,6 @@
 # docs 索引
 
-> 状态：【现行 · 0.1.3】｜责任：walkzzz｜更新：2026-12-24
+> 状态：【现行 · 0.1.4】｜责任：walkzzz｜更新：2026-12-24
 
 本目录放**对外可查、可复核**的材料。新增任何 `docs/*.md` 都必须在此登记（`check_docs.mjs` 的 DG7 会拦住漏登记）。
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | [TEST_REPORT.md](TEST_REPORT.md) | 测试规模、覆盖口径、五层判据、门禁清单 | 评审 / 想复现的人 |
 | [test-system-theory.md](test-system-theory.md) | 《测试系统理论 v1.2》逐层映射、S(t) 实测、定律检验、失效模式与成熟度自评 | 评审 / 后继维护者 |
-| [known-gaps.md](known-gaps.md) | 14 条已知边界（CG-01..CG-14）的「是什么/影响/为何不修/缓解」，含 d/e/τ 无数据源的诚实说明 | 评审 / 接入方 |
+| [known-gaps.md](known-gaps.md) | 15 条已知边界（CG-01..CG-15）的「是什么/影响/为何不修/缓解」，含 d/e/τ 无数据源与发布轮 cΔ 无治理意义的诚实说明 | 评审 / 接入方 |
 | [test-audit-20261216.md](test-audit-20261216.md) | 本轮审计发现的 9 项缺陷与修法 | 评审 / 后继维护者 |
 | [response-to-review-202612.md](response-to-review-202612.md) | 给评审委员会的说明信（本轮整改与证据锚点） | 评审 |
 | [review-checklist-202612.md](review-checklist-202612.md) | 评审十问自答 + 提交者自检清单（每条带仓库锚点） | 评审 / 提交者 |

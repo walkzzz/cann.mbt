@@ -1,6 +1,6 @@
-# 测试报告（0.1.3）
+# 测试报告（0.1.4）
 
-> 状态：【现行 · 0.1.3】｜责任：walkzzz｜实测日期：2026-12-24｜数字来源：`docs/metrics.json`
+> 状态：【现行 · 0.1.4】｜责任：walkzzz｜实测日期：2026-12-24｜数字来源：`docs/metrics.json`
 
 本报告只写**实测**结果。数字若与本文件过期不一致，以 `docs/metrics.json` 与 `node scripts/coverage.mjs` 的实时输出为准（`check_docs.mjs` 会拦住不一致）。
 

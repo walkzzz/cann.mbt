@@ -125,6 +125,30 @@ const pkgCount = countPackages(root);
 const claimedPkg = indexHtml.match(/(\d+)\s*个包/)?.[1];
 expectEqual("包数量", String(pkgCount), claimedPkg, "docs/index.html");
 
+// 5. 首页统计块与散落数字
+// 回归来源（2026-12-24）：`<strong>38</strong><span>AclApi 方法</span>`、`<strong>20</strong><span>每后端测试</span>`
+// 这类「数字与文字被标签隔开」的写法绕过了上面第 2 条的「数字紧跟『方法』」判据，导致首页数字
+// 陈旧两个版本仍为绿。这里按标签结构取值，避免只认紧邻文本。
+const statValue = (label) => indexHtml.match(
+  new RegExp(`<strong>(\\d+)</strong><span>${label}</span>`),
+)?.[1];
+expectEqual("首页统计块 每后端测试", String(testCount), statValue("每后端测试"), "docs/index.html");
+expectEqual("首页统计块 四后端合计", String(testCount * 4), statValue("四后端合计"), "docs/index.html");
+expectEqual("首页统计块 AclApi 方法", String(methodCount), statValue("AclApi 方法"), "docs/index.html");
+expectEqual("首页统计块 包数量", String(pkgCount), statValue("包 · 线性依赖"), "docs/index.html");
+const looseCounts = [...indexHtml.matchAll(/各\s*(\d+)\s*测试/g)].map((m) => Number(m[1]));
+checks.push("docs/index.html: 各 N 测试");
+const wrongLoose = looseCounts.filter((n) => n !== testCount);
+if (wrongLoose.length > 0) {
+  failures.push(`docs/index.html: 「各 N 测试」出现 ${wrongLoose.join("/")}，实测 ${testCount}`);
+}
+const mulCounts = [...indexHtml.matchAll(/(\d+)\s*×\s*4\s*测试/g)].map((m) => Number(m[1]));
+checks.push("docs/index.html: N × 4 测试（全部出现处）");
+const wrongMul = mulCounts.filter((n) => n !== testCount);
+if (wrongMul.length > 0) {
+  failures.push(`docs/index.html: 「N × 4 测试」出现 ${wrongMul.join("/")}，实测 ${testCount}`);
+}
+
 // 输出
 for (const c of checks) console.log(`[check] ${c}`);
 if (failures.length === 0) {

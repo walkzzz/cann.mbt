@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Install MoonBit toolchain
         uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
@@ -55,6 +57,15 @@ jobs:
         run: |
           node scripts/check_licensing.mjs
           node scripts/license_banner.mjs --check docs/playground.js
+
+      # 定律 4（门禁适配）：新增门禁先以告警态运行，采集 CI 命中率/误报后再转阻断。
+      - name: native instrumentation coverage (core >= 98%, advisory)
+        continue-on-error: true
+        run: node scripts/coverage.mjs --run
+
+      - name: test-system state vector (p, cΔ, t_fb, f, MS; advisory)
+        continue-on-error: true
+        run: node scripts/system_metrics.mjs --repeats 1
 
   test:
     name: test (${{ matrix.os }} / ${{ matrix.target }})

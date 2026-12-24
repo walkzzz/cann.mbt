@@ -1,6 +1,6 @@
 # 测试报告（0.1.3）
 
-> 状态：【现行 · 0.1.3】｜责任：walkzzz｜实测日期：2026-12-16｜数字来源：`docs/metrics.json`
+> 状态：【现行 · 0.1.3】｜责任：walkzzz｜实测日期：2026-12-24｜数字来源：`docs/metrics.json`
 
 本报告只写**实测**结果。数字若与本文件过期不一致，以 `docs/metrics.json` 与 `node scripts/coverage.mjs` 的实时输出为准（`check_docs.mjs` 会拦住不一致）。
 
@@ -10,23 +10,23 @@
 
 | 后端 | 用例数 | 结果 | 说明 |
 |---|---|---|---|
-| native | 81 | 全绿 | 含 `acl` 包的编译（`native-stub` 见 CG-01） |
-| wasm | 81 | 全绿 | `acl` 包按 `supported_targets = "native"` 跳过 |
-| wasm-gc | 81 | 全绿 | 同上 |
-| js | 81 | 全绿 | 同上，且 `playground` 导出层参与编译 |
+| native | 82 | 全绿 | 含 `acl` 包的编译（`native-stub` 见 CG-01） |
+| wasm | 82 | 全绿 | `acl` 包按 `supported_targets = "native"` 跳过 |
+| wasm-gc | 82 | 全绿 | 同上 |
+| js | 82 | 全绿 | 同上，且 `playground` 导出层参与编译 |
 
-四后端用例数相同（81），没有「native 多测一批、便携后端少测一批」的剪刀差——因为本仓的可测逻辑全部在 `core` / `mock` / `runtime` / `tensor` / `playground`，这些包全后端可用。
+四后端用例数相同（82），没有「native 多测一批、便携后端少测一批」的剪刀差——因为本仓的可测逻辑全部在 `core` / `mock` / `runtime` / `tensor` / `playground`，这些包全后端可用。
 
 按包分布：
 
 | 包 | 用例数 | 覆盖重点 |
 |---|---|---|
 | `core` | 12 | 形状校验与溢出、dtype 双向映射、错误码常量与文案、句柄往返 |
-| `mock` | 25 | 后端语义保真（含上下文计数、描述填充、越界与未知句柄） |
+| `mock` | 26 | 后端语义保真（含上下文计数、描述填充、越界与未知句柄） |
 | `runtime` | 35 | 生命周期、端到端推理、多 IO、故障注入、泄漏断言 |
 | `tensor` | 6 | 字节数与形状一致性、溢出、标量 |
 | `playground` | 3 | 失败路径逆序清理、码元串输入校验 |
-| 合计 | 81 | — |
+| 合计 | 82 | — |
 
 ---
 
@@ -101,7 +101,9 @@ mock 维护 `live_allocs` / `live_contexts` / `live_streams` / `live_models` / `
 
 ## 5. 本轮修掉的缺陷
 
-见 [test-audit-20261216.md](test-audit-20261216.md)，共 8 项（含 2 项 ABI/静默错误级）。
+见 [test-audit-20261216.md](test-audit-20261216.md)，共 9 项（CD-01..CD-09，含 2 项静默错误级、1 项 ABI 级）。
+
+本轮（2026-12-24 复测）另修 1 项工具缺陷：`scripts/mutation.mjs` 的多行变异模式对行尾敏感，Windows 工作树出现 CRLF 时 `M04` 会「匹配 0 次」直接退出（exit 2）。已改为读入时归一化 `\r\n` → `\n`，修复后 18 个变异体全部被杀死。
 
 ---
 
@@ -110,10 +112,29 @@ mock 维护 `live_allocs` / `live_contexts` / `live_streams` / `live_models` / `
 | 门禁 | 内容 | 当前 |
 |---|---|---|
 | `moon check --target all --warn-list +73 --deny-warn` | 类型检查 + 零警告 | 通过 |
-| `moon test --target {wasm,wasm-gc,js,native}` | 四后端 | 各 81 全绿 |
+| `moon test --target {wasm,wasm-gc,js,native}` | 四后端 | 各 82 全绿 |
 | `node scripts/coverage.mjs` | 核心覆盖率 >= 98% | 98.5% |
+| `node scripts/mutation.mjs` | 变异得分 MS >= 60%（断言有效性） | 18/18 = 100% |
+| `node scripts/system_metrics.mjs --repeats 3` | S(t) 可观测硬约束（p / cΔ / t_fb / f / MS / 核心覆盖 / 许可） | 通过，快照见 [test-system-theory.md](test-system-theory.md) |
 | `node scripts/check_consistency.mjs` | 版本 / 方法数 / 用例数 / 包数 | 通过 |
 | `node scripts/check_docs.mjs` | 文档治理 DG1–DG12 | 通过 |
 | `node scripts/check_licensing.mjs` | 许可与分发 27 项 | 27/27 |
 | `node scripts/check_playground.mjs` | 展示页导出与钩子 | 通过 |
 | `node scripts/license_banner.mjs` | 产物许可头 | 通过 |
+
+---
+
+## 7. 本轮复测（2026-12-24 第二轮）
+
+按《测试系统理论（完善版）v1.2》做全量复跑，结论与证据：
+
+| 观测项 | 实测 | 命令 |
+|---|---|---|
+| 通过率 p | 1.0（3 轮共 984 次执行，0 失败） | `node scripts/system_metrics.mjs --repeats 3 --base HEAD~2` |
+| 变更覆盖率 cΔ | 0.9167（44/48，未覆盖 4 行属 CG-03） | 同上（`git diff -U0` ∩ cobertura） |
+| 反馈时长 t_fb | 热 P50 0.028–0.037 min / P95 0.127–0.147 min（三轮独立复测）；增量 5.0 s；冷启动 7.6 s | 同上 + `Measure-Command` 计时 |
+| Flaky 率 f | 0（0/82，3 轮） | 同上 |
+| 变异得分 MS | 18/18 = 100%（约 31 s） | `node scripts/mutation.mjs` |
+| 健康度 H | 可观测部分 / 上界 0.3791（d/e/τ 无数据，完整 H 不可判定） | 见 [test-system-theory.md](test-system-theory.md) §5 |
+
+本轮同时修掉 1 项工具缺陷（`mutation.mjs` 对 CRLF 工作树匹配失败），并把首页 4 处陈旧数字（38 / 80 / 38 / 6）纳入一致性门禁的比对范围。逐条理论映射见 [test-system-theory.md](test-system-theory.md)。

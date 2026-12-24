@@ -7,7 +7,7 @@
 
 MoonBit 华为昇腾 CANN 绑定：通过 AscendCL（ACL）C API 驱动昇腾 NPU —— 设备/上下文/流管理、设备内存、OM 模型加载与推理；内置纯 MoonBit Mock 后端（无硬件即可全流程开发与测试）与 Tensor 工具。
 
-**[在线演示](https://walkzzz.github.io/cann.mbt/)** · **[模块文档 README.mbt.md](README.mbt.md)** · **[项目申报书](hackathon2026_cann_proposal.md)** · **[技术方案](MoonBit对接华为昇腾CANN绑定方案.md)** · **[路线图](ROADMAP.md)** · **[融合评审](docs/fusion-review-0.1.1.md)** · **[CI/CD](docs/ci-cd.md)**
+**[在线演示](https://walkzzz.github.io/cann.mbt/)** · **[模块文档 README.mbt.md](README.mbt.md)** · **[测试报告](docs/TEST_REPORT.md)** · **[测试系统理论映射](docs/test-system-theory.md)** · **[已知边界](docs/known-gaps.md)** · **[项目申报书](hackathon2026_cann_proposal.md)** · **[技术方案](MoonBit对接华为昇腾CANN绑定方案.md)** · **[路线图](ROADMAP.md)** · **[融合评审](docs/fusion-review-0.1.1.md)** · **[CI/CD](docs/ci-cd.md)**
 
 ## 特性
 
@@ -131,7 +131,9 @@ moon test   --target all --warn-list +73 --deny-warn
 moon info   --target all
 ```
 
-- 四后端各 81 测试全通过，共 324 测试；严格模式 `--warn-list +73 --deny-warn` 零警告零错误；核心覆盖率 537/545 = 98.5%（`node scripts/coverage.mjs`，阈值 98%）
+- 四后端各 82 测试全通过，共 328 测试；严格模式 `--warn-list +73 --deny-warn` 零警告零错误；核心覆盖率 537/545 = 98.5%（`node scripts/coverage.mjs`，阈值 98%）
+- 变异得分 MS = 18/18 = 100%（`node scripts/mutation.mjs`，阈值 60%）：覆盖率证明「被执行」，变异测试证明「被断言」
+- 状态向量 S(t) 与健康度可观测部分由 `node scripts/system_metrics.mjs --repeats 3` 采集，见 [docs/test-system-theory.md](docs/test-system-theory.md)
 - 接口漂移检查：`moon info` 产物纳入版本控制，CI `git diff --exit-code` 阻断未提交的接口变更
 - 许可与分发：本仓库 Apache-2.0（`LICENSE`）；分发的 `docs/playground.js` 内含 `moonbitlang/core` 编译输出，按 §4(d) 随附 `NOTICE`（含 core NOTICE 正文）与站点内许可副本，产物首行由 `scripts/license_banner.mjs` 注入许可头；门禁 `node scripts/check_licensing.mjs`（LIC1–LIC9 / 27 条）
 - 版本状态：`0.1.3` 已发布至 mooncakes.io（`moon search cann` 验证；全量审计整改，含 9 项缺陷修复，见 `CHANGELOG.md`）

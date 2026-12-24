@@ -23,6 +23,17 @@ test "mock: 设备内存拷贝往返" {
 }
 
 ///|
+test "mock: 新分配显存以 0xCD 毒化" {
+  let mock = @mock.MockAclApi::new()
+  let (status, ptr) = @core.AclApi::aclrt_malloc(mock, 4UL, 0)
+  assert_eq(status, 0)
+  let (copy_status, out) = @core.AclApi::aclrt_memcpy_d2h(mock, ptr, 4UL)
+  assert_eq(copy_status, 0)
+  assert_eq(out, b"\xCD\xCD\xCD\xCD")
+  assert_eq(@core.AclApi::aclrt_free(mock, ptr), 0)
+}
+
+///|
 test "mock: memset 填充" {
   let mock = @mock.MockAclApi::new()
   let (status, ptr) = @core.AclApi::aclrt_malloc(mock, 8UL, 0)

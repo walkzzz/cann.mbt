@@ -26,7 +26,7 @@
 
 ## Q3 覆盖率 98.5% 是怎么算的，有没有靠删分子分母凑出来？
 
-- 分母是 native 插桩点（`moon test --target native --enable-coverage --no-parallelize` 后 17 个 trace 一次合并，本仓无 gbz185 的 trace 冲突问题）；
+- 分母是 native 插桩点（`moon test --target native --enable-coverage --no-parallelize` 后 18 个 trace 一次合并，本仓无 gbz185 的 trace 冲突问题）；
 - 排除的三项**全部公开列出并说明原因**：`acl/native_api.mbt`（106 点，需硬件）、`cmd/main/main.mbt`（26 点，示例）、`playground/playground.mbt`（80 点，JS 导出层；31 点由白盒覆盖，仍从核心口径排除）；
 - 排除后核心 537/545 = 98.5%，全仓口径 568/757 = 75.0%，两个数字都打印，不隐藏；
 - 唯一未满的核心文件是 `mock/mock_api.mbt`（289/297），缺口是 CG-04 登记的 8 个不可达防御臂，**照样计入分母**。
@@ -95,12 +95,13 @@ mooncakes 上 41 次下载（2026-12-16 查）。**这是早期数字，不构�
 ```bash
 moon fmt --check
 moon check --target all --warn-list +73 --deny-warn
-moon test  --target all --warn-list +73 --deny-warn    # 期望 73 × 4
-node scripts/check_consistency.mjs                     # 版本 / 37 方法 / 73 用例 / 7 包
+moon test  --target all --warn-list +73 --deny-warn    # 期望 82 × 4
+node scripts/check_consistency.mjs                     # 版本 / 37 方法 / 82 用例 / 7 包
 node scripts/check_docs.mjs                            # DG1–DG12
 node scripts/coverage.mjs                              # 核心 >= 98%
+node scripts/mutation.mjs                              # 变异得分 >= 60%（断言有效性）
 node scripts/check_licensing.mjs                       # 27/27
 moon build --target js --release playground && node scripts/check_playground.mjs
 ```
 
-七条全绿 + 变更已进 `CHANGELOG.md`，才算可以提交的材料。
+九条全绿 + 变更已进 `CHANGELOG.md`，才算可以提交的材料。

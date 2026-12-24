@@ -17,17 +17,20 @@
 
 ## 2. 结论先行
 
-| 维度 | 整改前 | 整改后（0.1.3 实测） |
+| 维度 | 整改前 | 整改后（0.1.3，2026-12-24 复测值） |
 |---|---|---|
-| 用例数 | 38（四后端各 38） | **73**（四后端各 73，共 292 次运行） |
-| 覆盖率（核心口径） | 未量化 | **529/537 = 98.5%**，阈值 98% 已固化为脚本 |
+| 用例数 | 38（四后端各 38） | **82**（四后端各 82，共 328 次运行） |
+| 覆盖率（核心口径） | 未量化 | **537/545 = 98.5%**，阈值 98% 已固化为脚本 |
 | 100% 覆盖文件 | 3 | **8**（core 全部 5 个 + runtime 2 个 + tensor） |
 | 多输入/多输出路径 | **零用例**（mock 只能造 1 进 1 出） | 3 条用例，含形状与字节按索引比对 |
+| 断言有效性（元度量） | 未度量 | **变异得分 18/18**（阈值 60%），`scripts/mutation.mjs` |
 | 缺陷 | — | 发现并修复 **9 项**，其中 2 项为静默错误级 |
 | 文档数字校验 | 4 类（版本/方法数/用例数/包数） | + DG1–DG12（抬头、索引、断链、历史标记、份额交叉、强断言禁词） |
-| 已知边界登记 | 无 | **13 条**（CG-01..CG-13） |
+| 已知边界登记 | 无 | **14 条**（CG-01..CG-14，含 d/e/τ 无数据源的诚实说明） |
 
-一句话：**核心逻辑 98.5% 行覆盖、9 项缺陷清零、13 条边界如实登记、7 个门禁全绿。**
+一句话：**核心逻辑 98.5% 行覆盖、9 项缺陷清零、14 条边界如实登记、7 个门禁全绿。**
+
+> 复测说明：本表的用例数与覆盖率在 2026-12-24 的第二轮全面复测中已按实测重算（此前版本写的是整改中途的中间值 73 / 529·537）。复现命令与逐文件明细见 `docs/TEST_REPORT.md` 与 `docs/metrics.json`。
 
 ---
 
@@ -88,33 +91,37 @@
 # 1. 类型检查（与 CI 逐字一致）
 moon check --target all --warn-list +73 --deny-warn
 
-# 2. 四后端（每个都应是 73 passed / 0 failed）
+# 2. 四后端（每个都应是 82 passed / 0 failed）
 for t in wasm wasm-gc js native; do moon test --target $t; done
 
 # 3. 覆盖率（约 1 分钟；结束时打印核心口径与是否达标）
 node scripts/coverage.mjs --run
 
-# 4. 数字一致性（版本 / 方法数 / 用例数 / 包数）
+# 4. 断言有效性（元度量：18 个变异体，约 30 s）
+node scripts/mutation.mjs
+
+# 5. 数字一致性（版本 / 方法数 / 用例数 / 包数 / 首页统计块）
 node scripts/check_consistency.mjs
 
-# 5. 文档治理（DG1–DG12）
+# 6. 文档治理（DG1–DG12）
 node scripts/check_docs.mjs
 
-# 6. 许可与分发
+# 7. 许可与分发
 node scripts/check_licensing.mjs
 
-# 7. 展示页（先构建 js release 产物）
+# 8. 展示页（先构建 js release 产物）
 moon build --target js --release playground && node scripts/check_playground.mjs
 ```
 
-本轮实测输出摘要：
+本轮实测输出摘要（2026-12-24 复测）：
 
 | 命令 | 结果 |
 |---|---|
 | `moon check --target all --warn-list +73 --deny-warn` | 通过，零警告 |
-| `moon test`（四后端） | 各 73/73 |
-| `node scripts/coverage.mjs --run` | 核心 529/537 = 98.5%，达标 |
-| `node scripts/check_consistency.mjs` | 版本 0.1.3、AclApi 37 方法、73 用例、7 包，一致 |
+| `moon test`（四后端） | 各 82/82 |
+| `node scripts/coverage.mjs --run` | 核心 537/545 = 98.5%，达标 |
+| `node scripts/mutation.mjs` | MS = 18/18 = 100% |
+| `node scripts/check_consistency.mjs` | 版本 0.1.3、AclApi 37 方法、82 用例、7 包，一致 |
 | `node scripts/check_docs.mjs` | DG1–DG12 全过 |
 | `node scripts/check_licensing.mjs` | 27/27 PASS |
 
@@ -122,7 +129,7 @@ moon build --target js --release playground && node scripts/check_playground.mjs
 
 ## 6. 我们明确没做到的事（请据此判断，而不是据此宽容）
 
-这一节是本材料最该被阅读的部分。全部 13 条见 `docs/known-gaps.md`，以下是影响评审判断的四条：
+这一节是本材料最该被阅读的部分。全部 14 条见 `docs/known-gaps.md`，以下是影响评审判断的五条：
 
 1. **CG-01：`acl/native_api.mbt` 的 106 个插桩点覆盖率为 0。**
    原因：`acl` 包只在 native 编译，`NativeAclApi` 每个方法都 `extern "C"` 直连 `libascendcl`，而本机与 CI 都没有昇腾硬件与 CANN toolkit。**我们没有用假 `.so` 桩去骗覆盖率**——那只能证明符号名对得上，不能证明 ABI 与真机语义对得上，会给出更危险的安全感。
@@ -135,6 +142,9 @@ moon build --target js --release playground && node scripts/check_playground.mjs
 
 4. **CG-09：`Cann::close` 失败后不可重试。**
    失败那一步留下的资源在进程结束前不会再释放。这是**安全优先的取舍**：若失败不置位 `closed`，半销毁的会话仍可被 `execute` 使用，那是 use-after-free，比泄漏严重得多。取舍写在台账里，不藏在代码里。
+
+5. **CG-14：状态向量的 d / e / τ 三项没有数据源。**
+   本仓没有缺陷追踪系统与线上遥测，因此 `docs/metrics.json` 的缺陷密度、逃逸率与 MTTR 恒为 `null`，健康度 H 只能报「可观测部分 / 乐观上界」（本轮 0.3791），**不能当作健康结论**。我们宁可不报，也不把这三项填 0 让曲线好看。
 
 ---
 
@@ -154,8 +164,8 @@ moon build --target js --release playground && node scripts/check_playground.mjs
 ## 8. 附：本轮改动规模
 
 - 源码改动：`mock/mock_api.mbt`（6 处语义修复 + `MockIoShape` + `calls()`）、`runtime/model.mbt`（无行为改动，仅文档）、`core/shape.mbt`（统一 `raise` 入口 + 溢出语义文档）、`acl/cann_stub.c`（ABI 分支 + 代理项 + 溢出守卫）。
-- 测试新增：35 条用例（38 → 73）。
-- 文档新增：6 份（`metrics.json`、`known-gaps.md`、`TEST_REPORT.md`、`test-audit-20261216.md`、`README.md`、本文件）。
-- 门禁新增：2 个脚本（`coverage.mjs`、`check_docs.mjs`）。
+- 测试新增：44 条用例（38 → 82，其中 0.1.3 审计轮 35 条、加固轮 8 条、UInt64 边界 1 条）。
+- 文档新增：6 份（`metrics.json`、`known-gaps.md`、`TEST_REPORT.md`、`test-audit-20261216.md`、`README.md`、本文件），后续增补 `test-system-theory.md`（理论映射）。
+- 门禁新增：4 个脚本（`coverage.mjs`、`check_docs.mjs`、`mutation.mjs`、`system_metrics.mjs`）。
 
 **每一条都能在仓库里查到出处，没有一条依赖口头承诺。**

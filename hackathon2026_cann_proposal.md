@@ -16,7 +16,7 @@
 cann 是 MoonBit 对华为昇腾 CANN（AscendCL）的首个绑定：一套 `pub(open) trait AclApi`
 （37 方法）抽象 AscendCL 全流程——设备/上下文/流、设备内存、OM 模型加载与推理，
 泛型分发纯 MoonBit Mock 后端与 extern "C" 本机后端。无昇腾硬件即可用 Mock 完成
-全部开发、测试与 CI（四后端各 81 测试，共 324；核心覆盖率 98.5%），换上 `NativeAclApi` 即直连昇腾 NPU。
+全部开发、测试与 CI（四后端各 82 测试，共 328；核心覆盖率 98.5%；变异得分 100%），换上 `NativeAclApi` 即直连昇腾 NPU。
 
 **生态空白核实**
 
@@ -80,7 +80,7 @@ tensor（DType + 形状 + 字节负载，构造校验 numel × element_size） �
 moon fmt    --check
 moon check  --target all --warn-list +73 --deny-warn
 moon build  --target all --warn-list +73 --deny-warn
-moon test   --target all --warn-list +73 --deny-warn   # 81 × 4 = 324
+moon test   --target all --warn-list +73 --deny-warn   # 82 × 4 = 328
 moon info   --target all                               # 接口漂移检查
 moon run cmd/main --target native                      # mock 恒等推理冒烟
 node scripts/check_consistency.mjs                     # 文档数字复算（版本/方法数/用例数/包数）
@@ -124,9 +124,9 @@ node scripts/check_docs.mjs                            # 文档治理 DG1–DG12
 | CD-08 `raise_invalid_shape` 零调用 | 死 API，错误入口分裂 | 统一走该函数 |
 | CD-09 输出尾部残留 `0xCD` | 「输出未写满」类断言误判 | 模型侧先清零再拷入 |
 
-- 测试 38 → **81**（四后端 324）；核心覆盖率 **537/545 = 98.5%**（8/9 文件 100%）
-- 新增门禁：`scripts/coverage.mjs`（阈值 98%）、`scripts/check_docs.mjs`（DG1–DG12）
-- 已知边界 13 条（`docs/known-gaps.md`），整改说明见 `docs/response-to-review-202612.md`
+- 测试 38 → **82**（四后端 328）；核心覆盖率 **537/545 = 98.5%**（8/9 文件 100%）；变异得分 18/18
+- 新增门禁：`scripts/coverage.mjs`（阈值 98%）、`scripts/check_docs.mjs`（DG1–DG12）、`scripts/mutation.mjs`（MS ≥ 60%）
+- 已知边界 14 条（`docs/known-gaps.md`），整改说明见 `docs/response-to-review-202612.md`
 - 证据分级：D1/D2 有「修复前红灯」，D3–D6 为先改后测，未冒充「已验证」
 
 **移植边界**
@@ -142,8 +142,8 @@ AI 辅助实现、测试、文档与展示页；架构取舍、FFI 事实（经�
 
 **预期交付**
 
-MoonBit 模块 `walkzzz/cann`（7 包）、136 测试、在线交互演示、CI/Pages 工作流、
-技术方案与本文档；mooncakes `walkzzz/cann@0.1.1` 已发布。后续计划：昇腾真机验证（需硬件环境）、
+MoonBit 模块 `walkzzz/cann`（7 包）、328 测试（四后端各 82）、在线交互演示、CI/Pages 工作流、
+技术方案与本文档；mooncakes `walkzzz/cann@0.1.3` 已发布。后续计划：昇腾真机验证（需硬件环境）、
   DVPP/算子层能力扩展（见 `ROADMAP.md` M2–M6）。
 
 > 背景与架构详述见 `MoonBit对接华为昇腾CANN绑定方案.md`；使用文档见 `README.mbt.md`。

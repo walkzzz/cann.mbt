@@ -24,11 +24,11 @@ cann.mbt/                          # 模块根
 │   ├── shape.mbt                  # numel / validate_dims
 │   ├── handles.mbt                # 6 个句柄类型（DevicePtr/Context/Stream/ModelDesc/Dataset/DataBuffer）
 │   ├── acl_api.mbt                # pub(open) trait AclApi（37 方法）
-│   ├── core_test.mbt              # 黑盒测试（6）
+│   ├── core_test.mbt              # 黑盒测试（10）
 │   └── core_wbtest.mbt            # 白盒测试（2）
 ├── mock/                          # MockAclApi：纯 MoonBit 模拟后端（依赖 core）
 │   ├── mock_api.mbt               # 恒等模型 + 错误注入 + 设备内存模拟
-│   └── mock_test.mbt              # 黑盒测试（5）
+│   └── mock_test.mbt              # 黑盒测试（26）
 ├── acl/                           # NativeAclApi：extern "C" 直连 libascendcl（依赖 core，仅 native）
 │   ├── extern.mbt                 # ACL 原语 extern 绑定 + 5 个经 stub 的字符串/dims 适配
 │   ├── cann_stub.c                # C 胶水（UTF-16→UTF-8、dims 打包、D2H 临时缓冲）
@@ -36,14 +36,15 @@ cann.mbt/                          # 模块根
 ├── runtime/                       # Cann[Api] / Model[Api] 高层运行时（依赖 core；测试依赖 mock）
 │   ├── cann.mbt                   # 会话：open/sync/close（失败逆序回滚）
 │   ├── model.mbt                  # 模型：load/from_desc/unload/execute（errdefer 清理）
-│   └── runtime_test.mbt           # 黑盒测试（17）
+│   └── runtime_test.mbt           # 黑盒测试（35）
 ├── tensor/                        # Tensor 张量（依赖 core）
 │   ├── tensor.mbt                 # from_bytes/numel/to_bytes
-│   └── tensor_test.mbt            # 黑盒测试（4）
+│   └── tensor_test.mbt            # 黑盒测试（6）
 ├── cmd/main/                      # mock 恒等推理可执行示例（moon run cmd/main）
 │   └── main.mbt
 ├── playground/                    # 浏览器演示导出层（js 后端，#export_name 5 函数）
 │   ├── playground.mbt
+│   ├── playground_wbtest.mbt      # 白盒测试（3）：失败逆序清理 + 码元串校验
 │   └── moon.pkg
 └── docs/                          # GitHub Pages 演示页（index.html + app.js + style.css + playground.js）
 ```
@@ -55,7 +56,7 @@ core（零依赖）
   ↑
 mock / acl / tensor / runtime
   ↑
-cmd/main
+cmd/main · playground
 ```
 
 ## 后端支持
@@ -163,7 +164,9 @@ moon test   --target all --warn-list +73 --deny-warn
 moon info   --target all
 ```
 
-- 四后端各 81 测试全通过，共 324 测试（含故障注入扫描与泄漏断言）
+- 四后端各 82 测试全通过，共 328 测试（含故障注入扫描与泄漏断言）
+- 变异得分 MS = 18/18 = 100%（`node scripts/mutation.mjs`）：断言有效性由变异体校验，不只看覆盖率
+- 核心覆盖率 537/545 = 98.5%（`node scripts/coverage.mjs`，阈值 98%）
 - 严格模式 `--warn-list +73 --deny-warn` 零警告零错误
 - `moon run cmd/main --target native` 恒等推理示例运行通过
 - CI：三 OS × 四后端测试矩阵 + 接口漂移检查（`moon info` + `git diff --exit-code`）

@@ -71,13 +71,15 @@ cann.mbt/        # 根包 — 文档入口（cann.mbt）
 ├── tensor/      # Tensor：DType + 形状 + 字节负载（构造校验 numel × element_size）
 ├── cmd/main/    # mock 恒等推理可执行示例（moon run cmd/main --target native）
 ├── playground/  # 浏览器演示导出层（js 后端，#export_name 5 函数，pkgtype foreign_library）
-├── scripts/     # 门禁脚本：check_consistency.mjs / check_playground.mjs（CI 与 pre-commit 调用）
+├── scripts/     # 门禁与度量脚本：check_consistency / check_docs / check_licensing / check_playground /
+│                #   coverage / mutation / system_metrics / license_banner（CI 与 pre-commit 调用）
 └── docs/        # GitHub Pages 演示页（index.html + app.js + style.css + playground.js 产物入库）
+                 #   与文档：TEST_REPORT / test-system-theory / known-gaps / ci-cd / metrics.json
 ```
 
 依赖拓扑：core（零依赖）← mock / acl / tensor / runtime ← cmd/main / playground，线性无环。
 
-CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/check/接口漂移/build/demo 冒烟/playground 产物语义 + test：3 OS × 4 后端矩阵）；`.github/workflows/pages.yml`（构建 playground.js、校验导出面与版本后部署 docs/ 到 GitHub Pages）。细节与已知缺口见 `docs/ci-cd.md`；本地钩子 `.githooks/pre-commit` 跑 fmt + check + 一致性。
+CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/文档治理/check/接口漂移/build/demo 冒烟/playground 产物语义/许可 + 告警态插桩覆盖率与状态向量 + test：3 OS × 4 后端矩阵）；`.github/workflows/pages.yml`（构建 playground.js、校验导出面与版本后部署 docs/ 到 GitHub Pages）。细节与已知缺口见 `docs/ci-cd.md`；本地钩子 `.githooks/pre-commit` 跑 fmt + check + 一致性 + 文档治理。
 
 ### playground 约定
 
@@ -104,12 +106,12 @@ CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/
 
 ### 测试与门禁
 
-四后端（wasm / wasm-gc / js / native）各 81 测试，共 324：
+四后端（wasm / wasm-gc / js / native）各 82 测试，共 328：
 
 | 包 | 黑盒 | 白盒 |
 |---|---|---|
 | core | 10 | 2 |
-| mock | 25 | — |
+| mock | 26 | — |
 | runtime | 35 | — |
 | tensor | 6 | — |
 | playground | — | 3 |
@@ -125,6 +127,8 @@ moon info   --target all
 node scripts/check_consistency.mjs
 node scripts/check_docs.mjs
 node scripts/coverage.mjs            # 核心 98.5%，阈值 98%
+node scripts/mutation.mjs            # 变异得分 MS = 100%，阈值 60%（仓库外临时副本，毫秒级复制 + 约 30 s 编译）
+node scripts/system_metrics.mjs --repeats 3   # 状态向量 S(t)，写 docs/metrics.json 前的实测口径
 ```
 
 注意：`acl` 包 `supported_targets = "native"`，其余包四后端全绿；Windows 下 PowerShell 运行 `moon` 命令判断成败用 `$LASTEXITCODE`（`2>&1` 会使 `$?` 为 false）。

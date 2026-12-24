@@ -36,6 +36,9 @@ test "core: 句柄 make 与 raw 往返" {
 ///|
 test "core: numel_checked 拒绝溢出与非法维度" {
   assert_eq(@core.numel_checked([2L, 3L, 4L]), 24L)
+  // 维度 1 与「恰好等于 Int64 上限」的边界必须放行（变异 M03 / M04 的回归用例）。
+  assert_eq(@core.numel_checked([1L, 4L]), 4L)
+  assert_eq(@core.numel_checked([9223372036854775807L]), 9223372036854775807L)
   let overflow = try {
     ignore(@core.numel_checked([4611686018427387904L, 4L]))
     false

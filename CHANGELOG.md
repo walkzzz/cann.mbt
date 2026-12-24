@@ -17,7 +17,29 @@
 
 ### Added
 
-- 新增 8 个回归测试（5 个 mock/runtime + 3 个 playground 白盒；四后端各 81 测试，共 324）；同步更新文档数字与 `docs/metrics.json`。
+- 新增 9 个回归测试（5 个 mock/runtime + 3 个 playground 白盒 + 1 个 UInt64 边界；四后端各 82 测试，共 328）；同步更新文档数字与 `docs/metrics.json`。
+
+### Fixed — 度量工具（2026-12-24 第二轮复测）
+
+- **`scripts/mutation.mjs` 行尾敏感**：多行变异模式按 LF 书写，Windows 工作树为 CRLF 时 `M04`「匹配 0 次（应为 1）」并以 exit 2 中止。此类失败极易被当作环境噪声忽略，后果是元度量从「MS = 100%」静默退化为「没测」。修复：读入时统一归一化 `\r\n` → `\n`，脚本内注释写明成因；复跑 18 个变异体全部被杀死（约 31 s）。
+
+### Added — 门禁（定律 7：缺陷 → 门禁规则）
+
+- `scripts/check_consistency.mjs` 新增首页统计块比对（`<strong>N</strong><span>每后端测试</span>` 等 4 项）与「各 N 测试」「N × 4 测试」全出现处比对，堵住「数字与文字被标签隔开」的漏检写法。
+
+### Changed — 文档（2026-12-24 第二轮复测）
+
+- 全仓文档数字跟随实测（四后端各 82 测试，共 328）：`README.md`、`README.mbt.md`、`AGENTS.md`（含包级黑/白盒表：mock 25 → 26）、`ROADMAP.md`、`hackathon2026_cann_proposal.md`、`docs/TEST_REPORT.md`、`docs/index.html`。
+- `README.mbt.md` 的逐文件用例数此前严重陈旧（core 6 / mock 5 / runtime 17 / tensor 4），按实测校正为 10 / 26 / 35 / 6，并补 `playground_wbtest.mbt` 与 `playground` 依赖拓扑。
+- `docs/index.html` 修正 4 处陈旧数字（每后端 38 → 82、四后端合计 80 → 328、AclApi 38 → 37、包 6 → 7）及 `og:description`、接入步骤里的 `38×4` 文案。
+- `docs/test-system-theory.md` 按《测试系统理论（完善版）v1.2》重写为完整映射：新增 §9 度量实施细则（口径表 / 僵尸用例 / H 算例 / 统计纪律）、§10 边界与相邻方法、§11 高频问题应答、§12 责任与自查、§13 周报；`t_fb` 由单值拆为热 / 增量 / 冷三档（1.6 s / 5.0 s / 7.6 s）。
+- `docs/known-gaps.md` 新增 CG-14（无缺陷追踪与线上遥测，d / e / τ 保持 `null`），`docs/README.md` 索引同步为 14 条。
+- `docs/ci-cd.md` 补齐许可、插桩覆盖率、状态向量、变异四类门禁的阻断/告警归属，并登记「度量脚本对平台差异敏感」这一风险面。
+
+### Verified — 2026-12-24 第三轮独立复跑
+
+- 十项门禁在无任何代码改动的前提下重跑全部通过：fmt / check / build / test（四后端各 82，热缓存测试段 1.23 s）/ 接口无 `.mbti` 漂移 / `cmd/main` 冒烟 / 一致性（0.1.3、37 方法、82 用例、7 包）/ 文档治理 DG1–DG12 / 许可 27/27 / playground 产物语义 / 覆盖率（核心 537/545 = 98.5%，全仓 568/757）/ 变异（MS 18/18）/ 状态向量（p = 1.0、cΔ = 0.9167、f = 0、H 上界 0.3791）。
+- `t_fb` 第二轮独立复测得 P50 0.030 min / P95 0.132 min，与首轮 0.028 / 0.127 相差不足 0.3 s；第三轮先 `moon clean` 再跑得 0.037 / 0.147（冷缓存即区间上界）。为避免用单轮抽样点值代表现状，`docs/TEST_REPORT.md` 与 `docs/test-system-theory.md` 的该指标统一改为报区间 0.028–0.037 min / 0.127–0.147 min，并在 `docs/metrics.json` 记录 `rounds` 三轮明细。
 
 ## [0.1.3] - 2026-12-16
 

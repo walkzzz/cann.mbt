@@ -1,4 +1,4 @@
-> 状态：【现行 · 0.1.3】｜责任：walkzzz｜更新：2026-12-16
+> 状态：【现行 · 0.1.3】｜责任：walkzzz｜更新：2026-12-24
 # CI/CD 与 GitHub Pages
 
 > 本文描述**实际在跑**的流水线，不描述计划；未固化为 workflow 的门禁单独列出并说明原因。
@@ -9,7 +9,7 @@
 |---|---|---|---|
 | 主门禁 | `.github/workflows/stable_check.yml` | push `main` / PR | 静态检查、接口漂移、构建、mock 冒烟、产物语义、3 OS × 4 后端测试 |
 | 页面部署 | `.github/workflows/pages.yml` | push `main`（docs/源码路径）或手动 | 构建 `playground.js` → 校验语义 → 部署 `docs/` 到 Pages |
-| 本地提交 | `.githooks/pre-commit` | `git commit` | `moon fmt --check` + `moon check --deny-warn` + 文档数字一致性 |
+| 本地提交 | `.githooks/pre-commit` | `git commit` | `moon fmt --check` + `moon check --deny-warn` + 文档数字一致性 + 文档治理 DG1–DG12 |
 
 启用本地钩子：`git config core.hooksPath .githooks`（仅本机生效，CI 不依赖它）。
 
@@ -27,7 +27,11 @@
 | `moon run cmd/main --target native` | 演示程序抛错或输出异常 | mock 恒等推理链路回归 |
 | `moon build --target js --release playground` + `node scripts/check_playground.mjs` | `docs/app.js` 依赖的导出缺失；产物版本字面量 ≠ `moon.mod` | **入库的 `docs/playground.js` 过期**（本次修复前它还是 0.1.0 的构建，页面显示旧版本） |
 | `node scripts/check_docs.mjs`（DG1–DG12） | 文档缺状态抬头、数字与 `metrics.json` 不一致、出现高于当前版本的前瞻版本号、覆盖率数字未限定来源、相对链接断裂、`docs/README.md` 漏登记、CG/CD 编号断号或重号、残留待补标记、`TEST_REPORT.md` 缺核心数字、单文件多 H1、出现没有证据支撑的强断言（如声称已在硬件上验证、宣称没有遗留缺陷） | 0.1.3 期间实际拦下 6 处：两份文档缺抬头、`ci-cd.md` 残留 `453/725` 旧数字、索引漏登记缺陷台账、DG11 把代码块内 `#` 注释误判为标题（脚本自身的假阳性，已修） |
+| `node scripts/check_licensing.mjs` + `node scripts/license_banner.mjs --check docs/playground.js` | 许可与分发 27 项（LIC1–LIC9）、产物许可头缺失 | 分发产物缺 NOTICE；许可头被重新构建覆盖掉 |
+| `node scripts/coverage.mjs --run`（**告警态** `continue-on-error`） | 核心覆盖率 < 98% | 未验证的 runner llvm 工具链（见 §6），先采信后转阻断（定律 4） |
+| `node scripts/system_metrics.mjs --repeats 1`（**告警态**） | S(t) 硬约束（p / cΔ / t_fb / f / MS / 核心覆盖 / 许可）任一不满足 | CI 冷启动下 cΔ 基线（`origin/$GITHUB_BASE_REF`）与 t_fb 口径与本地不同，需先采集命中率与误报 |
 | `node scripts/coverage.mjs`（**仅本地**） | 核心口径覆盖率低于 98% | — |
+| `node scripts/mutation.mjs`（**仅本地**） | 变异得分 < 60%（断言有效性） | 约 31 s 编译 18 个变异体，放 CI 会拖长反馈（定律 1），故只做本地门禁 |
 
 `test` job：`ubuntu / macos / windows` × `wasm / wasm-gc / js / native`，每格跑 debug 与 `--release` 两轮，共 24 个测试格子。任一失败即红。
 
@@ -67,6 +71,7 @@ moon test --target native --warn-list +73 --deny-warn   # 其余三个后端逐�
 3. **文档数字只覆盖 4 类**：版本、方法数、用例数、包数。散文里的定性描述（“全流程”“零依赖”）无法自动校验，只能靠评审。
 4. **分发产物版权归属（已收口，0.1.2）**：`docs/playground.js` 含 MoonBit core 的编译输出。已补根 `NOTICE`（含 core NOTICE 正文 11,834 B）、`docs/licenses/` 四件套、产物许可头（`scripts/license_banner.mjs`），并加 `scripts/check_licensing.mjs`（LIC1–LIC9 / 27 条）到 `quality` job 与 Pages 部署前。见 `THIRD_PARTY_NOTICES.md`。
 5. **`moon update` 仍在 CI 中**：模块零依赖，它只刷新 registry 索引；保留是为了兼容 setup action 的缓存行为，未做精简。
+6. **度量脚本对平台差异的敏感性（已修一处，仍是风险面）**：`mutation.mjs` 的多行变异模式按 LF 书写，Windows 工作树为 CRLF（`core.autocrlf=true` 或编辑器写回）时会「匹配 0 次」并以 exit 2 中止——**看起来像环境噪声，实际是元度量静默失效**。已于 2026-12-24 加入换行归一化，并在脚本内注释成因。同类风险（路径分隔符、编码、locale）在新增度量脚本时须先自测 Windows 与 Linux 两侧。
 
 ## 7. 改数字时的操作顺序
 

@@ -16,7 +16,7 @@
 cann 是 MoonBit 对华为昇腾 CANN（AscendCL）的首个绑定：一套 `pub(open) trait AclApi`
 （37 方法）抽象 AscendCL 全流程——设备/上下文/流、设备内存、OM 模型加载与推理，
 泛型分发纯 MoonBit Mock 后端与 extern "C" 本机后端。无昇腾硬件即可用 Mock 完成
-全部开发、测试与 CI（四后端各 73 测试，共 292；核心覆盖率 98.5%），换上 `NativeAclApi` 即直连昇腾 NPU。
+全部开发、测试与 CI（四后端各 78 测试，共 312；核心覆盖率 98.5%），换上 `NativeAclApi` 即直连昇腾 NPU。
 
 **生态空白核实**
 
@@ -80,7 +80,7 @@ tensor（DType + 形状 + 字节负载，构造校验 numel × element_size） �
 moon fmt    --check
 moon check  --target all --warn-list +73 --deny-warn
 moon build  --target all --warn-list +73 --deny-warn
-moon test   --target all --warn-list +73 --deny-warn   # 73 × 4 = 292
+moon test   --target all --warn-list +73 --deny-warn   # 78 × 4 = 312
 moon info   --target all                               # 接口漂移检查
 moon run cmd/main --target native                      # mock 恒等推理冒烟
 node scripts/check_consistency.mjs                     # 文档数字复算（版本/方法数/用例数/包数）
@@ -124,7 +124,7 @@ node scripts/check_docs.mjs                            # 文档治理 DG1–DG12
 | CD-08 `raise_invalid_shape` 零调用 | 死 API，错误入口分裂 | 统一走该函数 |
 | CD-09 输出尾部残留 `0xCD` | 「输出未写满」类断言误判 | 模型侧先清零再拷入 |
 
-- 测试 38 → **73**（四后端 292）；核心覆盖率 **529/537 = 98.5%**（8/9 文件 100%）
+- 测试 38 → **78**（四后端 312）；核心覆盖率 **529/537 = 98.5%**（8/9 文件 100%）
 - 新增门禁：`scripts/coverage.mjs`（阈值 98%）、`scripts/check_docs.mjs`（DG1–DG12）
 - 已知边界 13 条（`docs/known-gaps.md`），整改说明见 `docs/response-to-review-202612.md`
 - 证据分级：D1/D2 有「修复前红灯」，D3–D6 为先改后测，未冒充「已验证」

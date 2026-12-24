@@ -102,7 +102,7 @@ CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/
 
 ### 测试与门禁
 
-四后端（wasm / wasm-gc / js / native）各 73 测试，共 292：
+四后端（wasm / wasm-gc / js / native）各 78 测试，共 312：
 
 | 包 | 黑盒 | 白盒 |
 |---|---|---|

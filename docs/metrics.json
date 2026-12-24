@@ -5,9 +5,9 @@
   "packages": 7,
   "aclApiMethods": 37,
   "tests": {
-    "perBackend": 73,
+    "perBackend": 78,
     "backends": ["wasm", "wasm-gc", "js", "native"],
-    "totalRuns": 292
+    "totalRuns": 312
   },
   "coverage": {
     "toolchain": "moon coverage report -f full_summary（native 插桩，单次合并 17 个 trace）",

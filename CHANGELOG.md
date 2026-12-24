@@ -2,6 +2,20 @@
 
 本项目所有显著变更记录于此，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本 2.0.0](https://semver.org/spec/v2.0.0.html)。
 
+## [Unreleased]
+
+### Fixed
+
+- **Mock 流同步语义**：`aclrt_synchronize_stream` 不再减少 `live_streams`（同步不等于销毁流）。
+- **Mock 句柄生命周期**：`aclmdl_get_desc` 拒绝未知描述符；`aclrt_destroy_context` / `aclrt_destroy_stream` 跟踪活跃句柄并对未知/重复销毁返回 `200005`，使双释放可在测试中观察。
+- **Mock UInt64 边界检查**：`aclrt_malloc` / `aclrt_memcpy_h2d` / `aclrt_memcpy_d2h` / `aclrt_memset` 在 UInt64 域比较大小，避免 `to_int()` 截断让 `2^32 + 1` 这类超大值绕过边界校验；拒绝超过 Int32 上限的模拟分配。
+- **`Model::execute` 输入大小比较**：改为 UInt64 无符号比较，消除高位为 1 时的误判。
+- **C 适配层防护**：`aclmdlGetInputDims` / `aclmdlGetOutputDims` 返回 `dimCount > ACL_MAX_DIM_CNT` 时设置 `ACL_ERROR_INVALID_PARAM` 而非静默返回空维度；`aclrt_memcpy_d2h` 拒绝超过 MoonBit Bytes 长度上限（Int32）的拷贝长度，避免截断分配导致越界写。
+
+### Added
+
+- 新增 5 个回归测试（四后端各 78 测试，共 312）；同步更新文档数字与 `docs/metrics.json`。
+
 ## [0.1.3] - 2026-12-16
 
 > 已发布至 mooncakes.io（`walkzzz/cann@0.1.3`）。

@@ -77,6 +77,10 @@ pub(all) struct MockAclApi {
   buffer_ptrs : Map[Int64, Int64]
   /// 缓冲区大小：缓冲区裸指针 -> 字节数
   buffer_sizes : Map[Int64, Int64]
+  /// 活跃上下文句柄
+  live_context_handles : Map[Int64, Bool]
+  /// 活跃流句柄
+  live_stream_handles : Map[Int64, Bool]
 }
 
 ///|
@@ -111,6 +115,8 @@ pub fn MockAclApi::new() -> MockAclApi {
     dataset_buffers: Map([]),
     buffer_ptrs: Map([]),
     buffer_sizes: Map([]),
+    live_context_handles: Map([]),
+    live_stream_handles: Map([]),
   }
 }
 
@@ -322,8 +328,10 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_create_context(
     return (status, @core.ContextHandle::make(0L))
   }
   ignore(device_id)
+  let id = self.fresh_id()
+  self.live_context_handles.set(id, true)
   self.live_contexts = self.live_contexts + 1
-  (0, @core.ContextHandle::make(1L))
+  (0, @core.ContextHandle::make(id))
 }
 
 ///|
@@ -331,12 +339,19 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_destroy_context(
   self,
   context : @core.ContextHandle,
 ) -> Int32 {
-  ignore(context)
   let status = self.take_fail()
-  if status == 0 && self.live_contexts > 0 {
-    self.live_contexts = self.live_contexts - 1
+  if status != 0 {
+    return status
   }
-  status
+  if self.live_context_handles.contains(context.raw) {
+    ignore(self.live_context_handles.remove(context.raw))
+    if self.live_contexts > 0 {
+      self.live_contexts = self.live_contexts - 1
+    }
+    0
+  } else {
+    200005
+  }
 }
 
 ///|
@@ -359,8 +374,10 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_create_stream(self) -> (
   if status != 0 {
     return (status, @core.StreamHandle::make(0L))
   }
+  let id = self.fresh_id()
+  self.live_stream_handles.set(id, true)
   self.live_streams = self.live_streams + 1
-  (0, @core.StreamHandle::make(1L))
+  (0, @core.StreamHandle::make(id))
 }
 
 ///|
@@ -368,12 +385,19 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_destroy_stream(
   self,
   stream : @core.StreamHandle,
 ) -> Int32 {
-  ignore(stream)
   let status = self.take_fail()
-  if status == 0 && self.live_streams > 0 {
-    self.live_streams = self.live_streams - 1
+  if status != 0 {
+    return status
   }
-  status
+  if self.live_stream_handles.contains(stream.raw) {
+    ignore(self.live_stream_handles.remove(stream.raw))
+    if self.live_streams > 0 {
+      self.live_streams = self.live_streams - 1
+    }
+    0
+  } else {
+    200005
+  }
 }
 
 ///|
@@ -382,11 +406,8 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_synchronize_stream(
   stream : @core.StreamHandle,
 ) -> Int32 {
   ignore(stream)
-  let status = self.take_fail()
-  if status == 0 && self.live_streams > 0 {
-    self.live_streams = self.live_streams - 1
-  }
-  status
+  // 同步只等待流完成，不销毁流；不得改变 live_streams。
+  self.take_fail()
 }
 
 ///|
@@ -405,6 +426,11 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_malloc(
     return (status, @core.DevicePtrHandle::make(0L))
   }
   ignore(policy)
+  // Mock 设备内存用 FixedArray[Byte]（Int 长度）承载，超出 Int32 范围的分配直接拒绝，
+  // 避免 size.to_int() 截断后分配出过小缓冲区。
+  if size > 2147483647UL {
+    return (100000, @core.DevicePtrHandle::make(0L))
+  }
   let ptr = self.fresh_ptr(size)
   self.live_allocs = self.live_allocs + 1
   self.device_memory.set(ptr, FixedArray::make(size.to_int(), b'\xCD'))
@@ -445,13 +471,14 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_memcpy_h2d(
   }
   match self.device_memory.get(dst.raw) {
     Some(buf) => {
-      if count.to_int() > dest_max.to_int() {
+      // 所有边界都在 UInt64 域比较，避免 to_int() 截断使超大 count 伪装成小值。
+      if count > dest_max ||
+        count > buf.length().to_uint64() ||
+        count > src.length().to_uint64() {
         return 100000
       }
-      if count.to_int() > buf.length() || count.to_int() > src.length() {
-        return 100000
-      }
-      for i in 0..<count.to_int() {
+      let n = count.to_int()
+      for i in 0..<n {
         buf[i] = src[i]
       }
       0
@@ -472,7 +499,7 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_memcpy_d2h(
   }
   match self.device_memory.get(src.raw) {
     Some(buf) => {
-      if count.to_int() > buf.length() {
+      if count > buf.length().to_uint64() {
         return (100000, Bytes::make(0, b'\x00'))
       }
       let out : Bytes = Bytes::makei(count.to_int(), fn(i) { buf[i] })
@@ -496,10 +523,11 @@ pub impl @core.AclApi for MockAclApi with fn aclrt_memset(
   }
   match self.device_memory.get(dev_ptr.raw) {
     Some(buf) => {
-      if count.to_int() > max_count.to_int() || count.to_int() > buf.length() {
+      if count > max_count || count > buf.length().to_uint64() {
         return 100000
       }
-      for i in 0..<count.to_int() {
+      let n = count.to_int()
+      for i in 0..<n {
         buf[i] = value.to_byte()
       }
       0
@@ -582,13 +610,15 @@ pub impl @core.AclApi for MockAclApi with fn aclmdl_get_desc(
   if status != 0 {
     return status
   }
-  if self.loaded_models.contains(model_id) {
-    // 真机语义：只有 aclmdlGetDesc 成功后，模型元数据才进入描述。
-    self.descs_ready.set(desc.raw, true)
-    0
-  } else {
-    100011
+  if !self.loaded_models.contains(model_id) {
+    return 100011
   }
+  if !self.descs_ready.contains(desc.raw) {
+    return 200005
+  }
+  // 真机语义：只有 aclmdlGetDesc 成功后，模型元数据才进入描述。
+  self.descs_ready.set(desc.raw, true)
+  0
 }
 
 ///|

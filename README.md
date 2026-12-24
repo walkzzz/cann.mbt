@@ -131,7 +131,7 @@ moon test   --target all --warn-list +73 --deny-warn
 moon info   --target all
 ```
 
-- 四后端各 73 测试全通过，共 292 测试；严格模式 `--warn-list +73 --deny-warn` 零警告零错误；核心覆盖率 529/537 = 98.5%（`node scripts/coverage.mjs`，阈值 98%）
+- 四后端各 78 测试全通过，共 312 测试；严格模式 `--warn-list +73 --deny-warn` 零警告零错误；核心覆盖率 529/537 = 98.5%（`node scripts/coverage.mjs`，阈值 98%）
 - 接口漂移检查：`moon info` 产物纳入版本控制，CI `git diff --exit-code` 阻断未提交的接口变更
 - 许可与分发：本仓库 Apache-2.0（`LICENSE`）；分发的 `docs/playground.js` 内含 `moonbitlang/core` 编译输出，按 §4(d) 随附 `NOTICE`（含 core NOTICE 正文）与站点内许可副本，产物首行由 `scripts/license_banner.mjs` 注入许可头；门禁 `node scripts/check_licensing.mjs`（LIC1–LIC9 / 27 条）
 - 版本状态：`0.1.3` 已发布至 mooncakes.io（`moon search cann` 验证；全量审计整改，含 9 项缺陷修复，见 `CHANGELOG.md`）

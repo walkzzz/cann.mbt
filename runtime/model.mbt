@@ -156,14 +156,15 @@ pub fn[Api : @core.AclApi] Model::execute(
     )
   }
   for i, input in inputs {
-    if input.length().to_int64() > self.input_sizes[i].reinterpret_as_int64() {
+    let input_len = input.length().to_uint64()
+    if input_len > self.input_sizes[i] {
       @core.raise_invalid_tensor(
         "第 " +
         i.to_string() +
-        " 个输入过大: 期望不超过 " +
-        self.input_sizes[i].reinterpret_as_int64().to_string() +
+        " 个输入过大: 缓冲区最大 " +
+        self.input_sizes[i].to_string() +
         " 字节，实际 " +
-        input.length().to_int64().to_string() +
+        input.length().to_string() +
         " 字节",
       )
     }

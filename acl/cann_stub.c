@@ -179,7 +179,13 @@ moonbit_bytes_t moonbit_cann_aclmdl_get_input_dims(int64_t desc, int64_t index,
   aclError status = aclmdlGetInputDims((const aclmdlDesc *)(intptr_t)desc,
                                        (size_t)index, &dims);
   *out_status = (int32_t)status;
-  if (status != 0 || dims.dimCount > CANN_ACL_MAX_DIM_CNT) {
+  if (status != 0) {
+    return moonbit_make_bytes(0, 0);
+  }
+  /* dimCount 超出结构体容量意味着 ABI 布局错位：必须显式报错，
+   * 不能返回空维度数组让上层静默退化成零维模型。 */
+  if (dims.dimCount > CANN_ACL_MAX_DIM_CNT) {
+    *out_status = CANN_ERR_INVALID_PARAM;
     return moonbit_make_bytes(0, 0);
   }
   moonbit_bytes_t out = moonbit_make_bytes((int32_t)(dims.dimCount * 8), 0);
@@ -203,7 +209,11 @@ moonbit_bytes_t moonbit_cann_aclmdl_get_output_dims(int64_t desc, int64_t index,
   aclError status = aclmdlGetOutputDims((const aclmdlDesc *)(intptr_t)desc,
                                         (size_t)index, &dims);
   *out_status = (int32_t)status;
-  if (status != 0 || dims.dimCount > CANN_ACL_MAX_DIM_CNT) {
+  if (status != 0) {
+    return moonbit_make_bytes(0, 0);
+  }
+  if (dims.dimCount > CANN_ACL_MAX_DIM_CNT) {
+    *out_status = CANN_ERR_INVALID_PARAM;
     return moonbit_make_bytes(0, 0);
   }
   moonbit_bytes_t out = moonbit_make_bytes((int32_t)(dims.dimCount * 8), 0);
@@ -224,7 +234,8 @@ moonbit_bytes_t moonbit_cann_aclmdl_get_output_dims(int64_t desc, int64_t index,
  */
 moonbit_bytes_t moonbit_cann_aclrt_memcpy_d2h(int64_t src, int64_t count,
                                               int32_t *out_status) {
-  if (count < 0) {
+  /* MoonBit Bytes 长度上限为 int32；超出时截断分配会导致后续逐字节拷贝越界。 */
+  if (count < 0 || count > 2147483647LL) {
     *out_status = CANN_ERR_INVALID_PARAM;
     return moonbit_make_bytes(0, 0);
   }

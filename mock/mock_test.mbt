@@ -107,6 +107,32 @@ test "mock: 销毁未知描述返回无效设备，可观测 double-destroy" {
 }
 
 ///|
+test "mock: 未知流/未知上下文销毁报错（不误减计数）" {
+  let mock = @mock.MockAclApi::new()
+  let bad_stream = @core.StreamHandle::make(9999L)
+  let bad_ctx = @core.ContextHandle::make(9999L)
+  assert_eq(@core.AclApi::aclrt_destroy_stream(mock, bad_stream), 200005)
+  assert_eq(@core.AclApi::aclrt_destroy_context(mock, bad_ctx), 200005)
+  assert_eq(mock.live_streams(), 0)
+  assert_eq(mock.live_contexts(), 0)
+}
+
+///|
+test "mock: 已销毁的流/上下文重复销毁报错" {
+  let mock = @mock.MockAclApi::new()
+  let (s1, stream) = @core.AclApi::aclrt_create_stream(mock)
+  let (s2, ctx) = @core.AclApi::aclrt_create_context(mock, 0)
+  assert_eq(s1, 0)
+  assert_eq(s2, 0)
+  assert_eq(@core.AclApi::aclrt_destroy_stream(mock, stream), 0)
+  assert_eq(@core.AclApi::aclrt_destroy_context(mock, ctx), 0)
+  assert_eq(@core.AclApi::aclrt_destroy_stream(mock, stream), 200005)
+  assert_eq(@core.AclApi::aclrt_destroy_context(mock, ctx), 200005)
+  assert_eq(mock.live_streams(), 0)
+  assert_eq(mock.live_contexts(), 0)
+}
+
+///|
 test "mock: dtype 越界索引返回参数错误而非 0" {
   let mock = @mock.MockAclApi::new()
   let (load_status, model_id) = @core.AclApi::aclmdl_load_from_file(
@@ -120,6 +146,32 @@ test "mock: dtype 越界索引返回参数错误而非 0" {
   assert_eq(@core.AclApi::aclmdl_get_input_data_type(mock, desc, 0L), 0)
   assert_eq(@core.AclApi::aclmdl_get_input_data_type(mock, desc, 1L), 100000)
   assert_eq(@core.AclApi::aclmdl_get_output_data_type(mock, desc, 1L), 100000)
+}
+
+///|
+test "mock: synchronize_stream 不销毁流" {
+  let mock = @mock.MockAclApi::new()
+  let (status, stream) = @core.AclApi::aclrt_create_stream(mock)
+  assert_eq(status, 0)
+  assert_eq(mock.live_streams(), 1)
+  assert_eq(@core.AclApi::aclrt_synchronize_stream(mock, stream), 0)
+  assert_eq(mock.live_streams(), 1)
+  mock.set_fail_next(200000)
+  assert_eq(@core.AclApi::aclrt_synchronize_stream(mock, stream), 200000)
+  assert_eq(mock.live_streams(), 1)
+  assert_eq(@core.AclApi::aclrt_destroy_stream(mock, stream), 0)
+  assert_eq(mock.live_streams(), 0)
+}
+
+///|
+test "mock: get_desc 对未知描述返回无效设备" {
+  let mock = @mock.MockAclApi::new()
+  let (load_status, model_id) = @core.AclApi::aclmdl_load_from_file(
+    mock, "identity.om",
+  )
+  assert_eq(load_status, 0)
+  let unknown = @core.ModelDescHandle::make(9999L)
+  assert_eq(@core.AclApi::aclmdl_get_desc(mock, unknown, model_id), 200005)
 }
 
 ///|
@@ -298,4 +350,24 @@ test "mock: get_desc 失败注入与未知模型 id" {
   mock.set_fail_next(500000)
   assert_eq(@core.AclApi::aclmdl_get_desc(mock, desc, model_id), 500000)
   assert_eq(@core.AclApi::aclmdl_get_desc(mock, desc, model_id), 0)
+}
+
+///|
+test "mock: 超大 UInt64 字节数不得经 Int 截断绕过边界检查" {
+  let mock = @mock.MockAclApi::new()
+  let huge = 4294967313UL // 2^32 + 1，在 32 位 Int 上截断为 1
+  let (status, ptr) = @core.AclApi::aclrt_malloc(mock, 16UL, 0)
+  assert_eq(status, 0)
+  assert_eq(
+    @core.AclApi::aclrt_memcpy_h2d(mock, ptr, huge, b"0123456789abcdef", huge),
+    100000,
+  )
+  assert_eq(@core.AclApi::aclrt_memset(mock, ptr, huge, 65, huge), 100000)
+  let (d2h_status, _) = @core.AclApi::aclrt_memcpy_d2h(mock, ptr, huge)
+  assert_eq(d2h_status, 100000)
+  // 越界分配同样被拒绝
+  let (alloc_status, _) = @core.AclApi::aclrt_malloc(mock, huge, 0)
+  assert_eq(alloc_status, 100000)
+  assert_eq(mock.live_device_allocs(), 1)
+  assert_eq(@core.AclApi::aclrt_free(mock, ptr), 0)
 }

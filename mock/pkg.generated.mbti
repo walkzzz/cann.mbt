@@ -37,6 +37,8 @@ pub(all) struct MockAclApi {
   dataset_buffers : Map[Int64, Array[Int64]]
   buffer_ptrs : Map[Int64, Int64]
   buffer_sizes : Map[Int64, Int64]
+  live_context_handles : Map[Int64, Bool]
+  live_stream_handles : Map[Int64, Bool]
 }
 pub fn MockAclApi::calls(Self) -> Int32
 pub fn MockAclApi::finalize_calls(Self) -> Int32

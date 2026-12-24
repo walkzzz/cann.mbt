@@ -27,9 +27,9 @@
 ## Q3 覆盖率 98.5% 是怎么算的，有没有靠删分子分母凑出来？
 
 - 分母是 native 插桩点（`moon test --target native --enable-coverage --no-parallelize` 后 17 个 trace 一次合并，本仓无 gbz185 的 trace 冲突问题）；
-- 排除的三项**全部公开列出并说明原因**：`acl/native_api.mbt`（106 点，需硬件）、`cmd/main/main.mbt`（26 点，示例）、`playground/playground.mbt`（66 点，JS 导出层）；
-- 排除后核心 529/537 = 98.5%，全仓口径 529/735 = 72.0%，两个数字都打印，不隐藏；
-- 唯一未满的核心文件是 `mock/mock_api.mbt`（278/286），缺口是 CG-04 登记的 8 个不可达防御臂，**照样计入分母**。
+- 排除的三项**全部公开列出并说明原因**：`acl/native_api.mbt`（106 点，需硬件）、`cmd/main/main.mbt`（26 点，示例）、`playground/playground.mbt`（80 点，JS 导出层；31 点由白盒覆盖，仍从核心口径排除）；
+- 排除后核心 537/545 = 98.5%，全仓口径 568/757 = 75.0%，两个数字都打印，不隐藏；
+- 唯一未满的核心文件是 `mock/mock_api.mbt`（289/297），缺口是 CG-04 登记的 8 个不可达防御臂，**照样计入分母**。
 
 一条命令复现：`node scripts/coverage.mjs --run`（约 1 分钟）。
 

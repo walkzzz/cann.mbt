@@ -5,15 +5,15 @@
   "packages": 7,
   "aclApiMethods": 37,
   "tests": {
-    "perBackend": 78,
+    "perBackend": 81,
     "backends": ["wasm", "wasm-gc", "js", "native"],
-    "totalRuns": 312
+    "totalRuns": 324
   },
   "coverage": {
-    "toolchain": "moon coverage report -f full_summary（native 插桩，单次合并 17 个 trace）",
+    "toolchain": "moon coverage report -f full_summary（native 插桩，单次合并 18 个 trace）",
     "threshold": 98.0,
-    "core": { "hit": 529, "total": 537, "percent": 98.5 },
-    "whole": { "hit": 529, "total": 735, "percent": 72.0 },
+    "core": { "hit": 537, "total": 545, "percent": 98.5 },
+    "whole": { "hit": 568, "total": 757, "percent": 75.0 },
     "files": {
       "core/dtype.mbt": { "hit": 37, "total": 37, "percent": 100.0 },
       "core/shape.mbt": { "hit": 13, "total": 13, "percent": 100.0 },
@@ -21,14 +21,14 @@
       "core/cann_error.mbt": { "hit": 13, "total": 13, "percent": 100.0 },
       "core/acl_error_codes.mbt": { "hit": 24, "total": 24, "percent": 100.0 },
       "runtime/cann.mbt": { "hit": 34, "total": 34, "percent": 100.0 },
-      "runtime/model.mbt": { "hit": 110, "total": 110, "percent": 100.0 },
+      "runtime/model.mbt": { "hit": 107, "total": 107, "percent": 100.0 },
       "tensor/tensor.mbt": { "hit": 14, "total": 14, "percent": 100.0 },
-      "mock/mock_api.mbt": { "hit": 278, "total": 286, "percent": 97.2 }
+      "mock/mock_api.mbt": { "hit": 289, "total": 297, "percent": 97.3 }
     },
     "excluded": {
       "acl/native_api.mbt": { "hit": 0, "total": 106, "reason": "CG-01：native-only，需 libascendcl 与昇腾硬件" },
       "cmd/main/main.mbt": { "hit": 0, "total": 26, "reason": "CG-02：演示程序" },
-      "playground/playground.mbt": { "hit": 0, "total": 66, "reason": "CG-03：JS 导出层，由 check_playground.mjs 静态校验" }
+      "playground/playground.mbt": { "hit": 31, "total": 80, "percent": 38.8, "reason": "CG-03：JS 导出层，白盒覆盖失败清理，导出面由 check_playground.mjs 静态校验" }
     }
   },
   "gates": {

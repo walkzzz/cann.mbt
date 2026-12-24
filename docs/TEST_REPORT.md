@@ -10,12 +10,12 @@
 
 | 后端 | 用例数 | 结果 | 说明 |
 |---|---|---|---|
-| native | 78 | 全绿 | 含 `acl` 包的编译（`native-stub` 见 CG-01） |
-| wasm | 78 | 全绿 | `acl` 包按 `supported_targets = "native"` 跳过 |
-| wasm-gc | 78 | 全绿 | 同上 |
-| js | 78 | 全绿 | 同上，且 `playground` 导出层参与编译 |
+| native | 81 | 全绿 | 含 `acl` 包的编译（`native-stub` 见 CG-01） |
+| wasm | 81 | 全绿 | `acl` 包按 `supported_targets = "native"` 跳过 |
+| wasm-gc | 81 | 全绿 | 同上 |
+| js | 81 | 全绿 | 同上，且 `playground` 导出层参与编译 |
 
-四后端用例数相同（78），没有「native 多测一批、便携后端少测一批」的剪刀差——因为本仓的可测逻辑全部在 `core` / `mock` / `runtime` / `tensor`，这四个包全后端可用。
+四后端用例数相同（81），没有「native 多测一批、便携后端少测一批」的剪刀差——因为本仓的可测逻辑全部在 `core` / `mock` / `runtime` / `tensor` / `playground`，这些包全后端可用。
 
 按包分布：
 
@@ -25,7 +25,8 @@
 | `mock` | 25 | 后端语义保真（含上下文计数、描述填充、越界与未知句柄） |
 | `runtime` | 35 | 生命周期、端到端推理、多 IO、故障注入、泄漏断言 |
 | `tensor` | 6 | 字节数与形状一致性、溢出、标量 |
-| 合计 | 78 | — |
+| `playground` | 3 | 失败路径逆序清理、码元串输入校验 |
+| 合计 | 81 | — |
 
 ---
 
@@ -33,11 +34,11 @@
 
 | 口径 | 数值 | 含义 |
 |---|---|---|
-| 全仓 | 529/735 = 72.0% | 把 `acl`、`cmd/main`、`playground` 一起计入分母 |
-| **核心** | **529/537 = 98.5%** | 排除上述三个包，`coverage.mjs` 的判定口径（阈值 98%） |
+| 全仓 | 568/757 = 75.0% | 把 `acl`、`cmd/main`、`playground` 一起计入分母 |
+| **核心** | **537/545 = 98.5%** | 排除上述三个包，`coverage.mjs` 的判定口径（阈值 98%） |
 | 100% 包 | 8/9 核心文件 | `core` 全 5 文件、`runtime/cann`、`runtime/model`、`tensor` 全满 |
 
-未达 100% 的只有一个文件：`mock/mock_api.mbt` 278/286 = 97.2%，缺口为 CG-04 登记的 8 个不可达防御臂。
+未达 100% 的只有一个文件：`mock/mock_api.mbt` 289/297 = 97.3%，缺口为 CG-04 登记的 8 个不可达防御臂。
 
 复现：
 
@@ -91,7 +92,7 @@ mock 维护 `live_allocs` / `live_contexts` / `live_streams` / `live_models` / `
 |---|---|---|
 | CG-01 | `acl/native_api.mbt` 106 点 0 覆盖 | 如实登记，不做假桩 |
 | CG-02 | `cmd/main` 26 点 0 覆盖 | 演示程序，不测 |
-| CG-03 | `playground` 66 点 0 覆盖 | 由 `check_playground.mjs` 静态校验 |
+| CG-03 | `playground` 80 点中 31 点覆盖（38.8%） | 失败清理有白盒用例；导出面由 `check_playground.mjs` 静态校验 |
 | CG-04 | mock 8 个不可达防御臂 | 保留并登记 |
 
 全部边界见 [known-gaps.md](known-gaps.md)。
@@ -109,7 +110,7 @@ mock 维护 `live_allocs` / `live_contexts` / `live_streams` / `live_models` / `
 | 门禁 | 内容 | 当前 |
 |---|---|---|
 | `moon check --target all --warn-list +73 --deny-warn` | 类型检查 + 零警告 | 通过 |
-| `moon test --target {wasm,wasm-gc,js,native}` | 四后端 | 各 73 全绿 |
+| `moon test --target {wasm,wasm-gc,js,native}` | 四后端 | 各 81 全绿 |
 | `node scripts/coverage.mjs` | 核心覆盖率 >= 98% | 98.5% |
 | `node scripts/check_consistency.mjs` | 版本 / 方法数 / 用例数 / 包数 | 通过 |
 | `node scripts/check_docs.mjs` | 文档治理 DG1–DG12 | 通过 |

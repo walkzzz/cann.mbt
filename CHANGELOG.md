@@ -11,10 +11,13 @@
 - **Mock UInt64 边界检查**：`aclrt_malloc` / `aclrt_memcpy_h2d` / `aclrt_memcpy_d2h` / `aclrt_memset` 在 UInt64 域比较大小，避免 `to_int()` 截断让 `2^32 + 1` 这类超大值绕过边界校验；拒绝超过 Int32 上限的模拟分配。
 - **`Model::execute` 输入大小比较**：改为 UInt64 无符号比较，消除高位为 1 时的误判。
 - **C 适配层防护**：`aclmdlGetInputDims` / `aclmdlGetOutputDims` 返回 `dimCount > ACL_MAX_DIM_CNT` 时设置 `ACL_ERROR_INVALID_PARAM` 而非静默返回空维度；`aclrt_memcpy_d2h` 拒绝超过 MoonBit Bytes 长度上限（Int32）的拷贝长度，避免截断分配导致越界写。
+- **展示页失败路径清理**：`playground/playground.mbt` 的 `run_identity` 在异常时逆序释放已加载的模型与会话（各只尝试一次，避免二次销毁），此前会泄漏已获取资源；同步重建入库的 `docs/playground.js`。
+- **许可同步脚本**：实现 `scripts/check_licensing.mjs --sync [--from NOTICE]`，补齐脚本头部声明但此前未实现的分支，并保持在仓库内路径约束。
+- **许可头与产物校验**：修复 `license_banner.mjs` 的 `stripBanner` 把首行 `/*! @license ... */` 的 `*/` 误当整段许可头结尾的问题；`check_playground.mjs` 比对产物时先剥离许可头，消除假过期提示，并修正导入时 `process.argv[1]` 为空的崩溃。
 
 ### Added
 
-- 新增 5 个回归测试（四后端各 78 测试，共 312）；同步更新文档数字与 `docs/metrics.json`。
+- 新增 8 个回归测试（5 个 mock/runtime + 3 个 playground 白盒；四后端各 81 测试，共 324）；同步更新文档数字与 `docs/metrics.json`。
 
 ## [0.1.3] - 2026-12-16
 

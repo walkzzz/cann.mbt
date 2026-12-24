@@ -48,7 +48,30 @@ const siteIdx = argv.indexOf("--site");
 const siteDir = siteIdx >= 0 ? argv[siteIdx + 1] : null;
 const sync = argv.includes("--sync");
 const fromIdx = argv.indexOf("--from");
-const fromFile = fromIdx >= 0 ? argv[fromIdx + 1] : null;
+const fromFile = fromIdx >= 0 ? argv[fromIdx + 1] : "NOTICE";
+
+if (sync) {
+  const fromAbs = path.resolve(root, fromFile);
+  if (!fromAbs.startsWith(root + path.sep)) {
+    console.error(`[fail] --from 必须指向仓库内文件：${fromFile}`);
+    process.exit(2);
+  }
+  const body = norm(fs.readFileSync(fromAbs, "utf8")).replace(/\s+$/, "") + "\n";
+  const bodyBytes = Buffer.byteLength(body, "utf8");
+  fs.writeFileSync(path.join(root, "docs/licenses/NOTICE"), body, "utf8");
+  const srcPath = path.join(root, "docs/licenses/notice-source.json");
+  const src = JSON.parse(fs.readFileSync(srcPath, "utf8"));
+  src.notice = {
+    ...(src.notice ?? {}),
+    file: "NOTICE",
+    bytes: bodyBytes,
+    sha256: sha256(norm(body)),
+  };
+  fs.writeFileSync(srcPath, JSON.stringify(src, null, 2) + "\n", "utf8");
+  console.log(
+    `[sync] docs/licenses/NOTICE 与 notice-source.json 已由 ${fromFile} 重建（${bodyBytes}B, sha256=${src.notice.sha256.slice(0, 12)}…）`,
+  );
+}
 
 // ---------- LIC1 根 LICENSE ----------
 const license = read("LICENSE");

@@ -39,21 +39,47 @@ fn raw_of_bytes(bytes : Bytes) -> String {
 
 ///|
 /// mock 恒等推理全流程：open → load → execute → unload → close。
-/// 失败路径由 runtime 层 errdefer 逆序回滚，错误折叠为 `err:` + 中文描述。
+/// 推理期资源由 runtime 层 errdefer 回滚；本层额外保证失败时已获取的模型和会话
+/// 也会尽力逆序释放，错误折叠为 `err:` + 中文描述。
 fn run_identity(mock : @mock.MockAclApi, raw : String) -> String {
   let input = match bytes_of_raw(raw) {
     Some(value) => value
     None => return "err:输入必须为 16 字节（Float32 × [1,4]）"
   }
+  let mut cann : @runtime.Cann[@mock.MockAclApi]? = None
+  let mut model : @runtime.Model[@mock.MockAclApi]? = None
+  let mut model_cleanup_done = false
+  let mut cann_cleanup_done = false
   try {
-    let cann = @runtime.Cann::open(mock, 0)
-    let model = @runtime.Model::load(cann, "identity.om")
-    let outputs = model.execute(cann, [input])
-    model.unload()
-    cann.close()
-    "ok:" + raw_of_bytes(outputs[0])
+    let c = @runtime.Cann::open(mock, 0)
+    cann = Some(c)
+    let m = @runtime.Model::load(c, "identity.om")
+    model = Some(m)
+    let outputs = m.execute(c, [input])
+    let result = "ok:" + raw_of_bytes(outputs[0])
+    model_cleanup_done = true
+    ignore(m.unload())
+    cann_cleanup_done = true
+    ignore(c.close())
+    result
   } catch {
-    err => "err:" + @core.describe_error(err)
+    err => {
+      // 尽力逆序释放：只对尚未尝试清理的资源调用一次，避免 double-destroy。
+      match model {
+        Some(m) =>
+          if !model_cleanup_done {
+            ignore(m.unload()) catch {
+              _ => ()
+            }
+          }
+        None => ()
+      }
+      match cann {
+        Some(c) => if !cann_cleanup_done { ignore(c.close()) catch { _ => () } }
+        None => ()
+      }
+      "err:" + @core.describe_error(err)
+    }
   }
 }
 

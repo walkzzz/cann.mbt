@@ -18,6 +18,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripBanner } from "./license_banner.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const builtPath = join(
@@ -67,9 +68,13 @@ if (version) {
 
 console.log(`[check] 导出面 ${used.length} 个：${used.join(", ")}`);
 console.log(`[check] 版本字面量 ${version}`);
-if (built.length !== committed.length) {
+// 入库产物带 license_banner.mjs 注入的许可头；比对前先剥离，避免把合规头误判成产物过期。
+const committedBody = stripBanner(committed);
+const builtBytes = Buffer.byteLength(built, "utf8");
+const committedBytes = Buffer.byteLength(committedBody, "utf8");
+if (builtBytes !== committedBytes) {
   console.log(
-    `[info] 入库产物 ${committed.length}B 与本次构建 ${built.length}B 不同（工具链差异或内容过期）。` +
+    `[info] 入库产物 ${committedBytes}B 与本次构建 ${builtBytes}B 不同（工具链差异或内容过期）。` +
       `语义一致，仅提示；如确认源码已变，请重新构建并提交 docs/playground.js。`,
   );
 }

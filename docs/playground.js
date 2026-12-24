@@ -25,6 +25,7 @@ function _M0TPC16string10StringView(param0, param1, param2) {
   this.start = param1;
   this.end = param2;
 }
+var _M0FPB22uint64__to__string__js = (num, radix) => num.toString(radix);
 function $oob() {
   throw new Error("Index out of bounds");
 }
@@ -51,7 +52,6 @@ var _M0FPB12random__seed = () => {
 var _M0FPB19int__to__string__js = (x, radix) => {
   return x.toString(radix);
 };
-var _M0FPB21int64__to__string__js = (num, radix) => BigInt.asIntN(64, num).toString(radix);
 function $makebytes(a, b) {
   const arr = new Uint8Array(a);
   if (b !== 0) {
@@ -179,7 +179,7 @@ function _M0DTPC15error5Error48walkzzz_2fcann_2fcore_2eCannError_2eInvalidState(
   this._0 = param0;
 }
 _M0DTPC15error5Error48walkzzz_2fcann_2fcore_2eCannError_2eInvalidState.prototype.$tag = 0;
-function _M0TP37walkzzz4cann4mock10MockAclApi(param0, param1, param2, param3, param4, param5, param6, param7, param8, param9, param10, param11, param12, param13, param14, param15, param16, param17, param18, param19, param20, param21, param22) {
+function _M0TP37walkzzz4cann4mock10MockAclApi(param0, param1, param2, param3, param4, param5, param6, param7, param8, param9, param10, param11, param12, param13, param14, param15, param16, param17, param18, param19, param20, param21, param22, param23, param24) {
   this.fail_next = param0;
   this.device_count = param1;
   this.current_device = param2;
@@ -203,6 +203,8 @@ function _M0TP37walkzzz4cann4mock10MockAclApi(param0, param1, param2, param3, pa
   this.dataset_buffers = param20;
   this.buffer_ptrs = param21;
   this.buffer_sizes = param22;
+  this.live_context_handles = param23;
+  this.live_stream_handles = param24;
 }
 function _M0TPB9ArrayViewGUlbEE(param0, param1, param2) {
   this.buf = param0;
@@ -310,10 +312,13 @@ function _M0TPB5ArrayGsE(param0, param1) {
 var _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2fcore_2fbuiltin_2eLogger = { method_0: _M0IPB13StringBuilderPB6Logger13write__string, method_1: _M0IP016_24default__implPB6Logger16write__substringGRPB13StringBuilderE, method_2: _M0IPB13StringBuilderPB6Logger11write__view, method_3: _M0IPB13StringBuilderPB6Logger11write__char, method_4: _M0IP016_24default__implPB6Logger28write__string__interpolationGRPB13StringBuilderE, method_5: _M0IP016_24default__implPB6Logger5writeGRPB13StringBuilderE };
 var _M0FP27walkzzz4cann7version = "0.1.3";
 var _M0FPB4seed = _M0FPB12random__seed();
-var _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1319GRP37walkzzz4cann4mock10MockAclApiE = 0n;
-var _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1320GRP37walkzzz4cann4mock10MockAclApiE = 0n;
-var _M0MP37walkzzz4cann4mock10MockAclApi3newN6recordS1121 = new _M0TP37walkzzz4cann4mock11MockIoShape(1n, 1n, 16n, 16n);
-var _M0FP37walkzzz4cann10playground18cann__dtype__tableN6recordS1474 = new _M0TPC16string10StringView("\n", 0, 1);
+var _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1333GRP37walkzzz4cann4mock10MockAclApiE = 0n;
+var _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1334GRP37walkzzz4cann4mock10MockAclApiE = 0n;
+var _M0MP37walkzzz4cann4mock10MockAclApi3newN6recordS1132 = new _M0TP37walkzzz4cann4mock11MockIoShape(1n, 1n, 16n, 16n);
+var _M0FP37walkzzz4cann10playground18cann__dtype__tableN6recordS1504 = new _M0TPC16string10StringView("\n", 0, 1);
+function _M0MPC16uint646UInt6418to__string_2einner(self, radix) {
+  return _M0FPB22uint64__to__string__js(self, radix);
+}
 function _M0FPB13consume4__acc(acc, input) {
   const _p = (acc >>> 0) + ((Math.imul(input, -1028477379) | 0) >>> 0) | 0;
   return Math.imul(_p << 17 | (_p >>> 15 | 0), 668265263) | 0;
@@ -514,6 +519,57 @@ function _M0IPB13StringBuilderPB6Logger11write__char(self, ch) {
 function _M0IPB13StringBuilderPB6Logger13write__string(self, str) {
   self.val = `${self.val}${str}`;
 }
+function _M0MPC16string6String26unsafe__clamp__end__offset(self, base, lo, end_bound, end) {
+  const rel_lo = lo - base | 0;
+  const len = end_bound - base | 0;
+  if (end <= rel_lo) {
+    return lo;
+  } else {
+    if (end >= len) {
+      return end_bound;
+    } else {
+      const pos = base + end | 0;
+      let _tmp;
+      const _p = self.charCodeAt(pos);
+      if (_p >= 56320 && _p <= 57343) {
+        const _p$2 = self.charCodeAt(pos - 1 | 0);
+        _tmp = _p$2 >= 55296 && _p$2 <= 56319;
+      } else {
+        _tmp = false;
+      }
+      if (_tmp) {
+        return pos - 1 | 0;
+      } else {
+        return pos;
+      }
+    }
+  }
+}
+function _M0MPC16string6String28unsafe__clamp__start__offset(self, base, end_bound, start) {
+  const len = end_bound - base | 0;
+  if (start <= 0) {
+    return base;
+  } else {
+    if (start >= len) {
+      return end_bound;
+    } else {
+      const pos = base + start | 0;
+      let _tmp;
+      const _p = self.charCodeAt(pos);
+      if (_p >= 56320 && _p <= 57343) {
+        const _p$2 = self.charCodeAt(pos - 1 | 0);
+        _tmp = _p$2 >= 55296 && _p$2 <= 56319;
+      } else {
+        _tmp = false;
+      }
+      if (_tmp) {
+        return pos + 1 | 0;
+      } else {
+        return pos;
+      }
+    }
+  }
+}
 function _M0FPB14avalanche__acc(acc) {
   let acc$2 = acc;
   acc$2 = acc$2 ^ (acc$2 >>> 15 | 0);
@@ -532,71 +588,18 @@ function _M0IP016_24default__implPB6Logger28write__string__interpolationGRPB13St
 function _M0IP016_24default__implPB6Logger5writeGRPB13StringBuilderE(self, show) {
   show.method_table.method_0(show.self, { self: self, method_table: _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2fcore_2fbuiltin_2eLogger });
 }
-function _M0MPC16string6String21clamped__view_2einner(self, start, end) {
-  const len = self.length;
-  let lo;
-  if (start <= 0) {
-    lo = 0;
-  } else {
-    if (start >= len) {
-      lo = len;
-    } else {
-      let _tmp;
-      const _p = self.charCodeAt(start);
-      if (_p >= 56320 && _p <= 57343) {
-        const _p$2 = self.charCodeAt(start - 1 | 0);
-        _tmp = _p$2 >= 55296 && _p$2 <= 56319;
-      } else {
-        _tmp = false;
-      }
-      if (_tmp) {
-        lo = start + 1 | 0;
-      } else {
-        lo = start;
-      }
-    }
-  }
-  let hi;
-  if (end === undefined) {
-    hi = len;
-  } else {
-    const _Some = end;
-    const _e = _Some;
-    if (_e <= 0) {
-      hi = 0;
-    } else {
-      if (_e >= len) {
-        hi = len;
-      } else {
-        let _tmp;
-        const _p = self.charCodeAt(_e);
-        if (_p >= 56320 && _p <= 57343) {
-          const _p$2 = self.charCodeAt(_e - 1 | 0);
-          _tmp = _p$2 >= 55296 && _p$2 <= 56319;
-        } else {
-          _tmp = false;
-        }
-        if (_tmp) {
-          hi = _e - 1 | 0;
-        } else {
-          hi = _e;
-        }
-      }
-    }
-  }
-  return lo >= hi ? new _M0TPC16string10StringView(self, lo, lo) : new _M0TPC16string10StringView(self, lo, hi);
-}
 function _M0IP016_24default__implPB6Logger16write__substringGRPB13StringBuilderE(self, value, start, len) {
-  _M0IPB13StringBuilderPB6Logger11write__view(self, _M0MPC16string6String21clamped__view_2einner(value, start, start + len | 0));
+  const _bind = start + len | 0;
+  const _bind$2 = value.length;
+  const _bind$3 = _M0MPC16string6String28unsafe__clamp__start__offset(value, 0, _bind$2, start);
+  const _bind$4 = _M0MPC16string6String26unsafe__clamp__end__offset(value, 0, _bind$3, _bind$2, _bind);
+  _M0IPB13StringBuilderPB6Logger11write__view(self, new _M0TPC16string10StringView(value, _bind$3, _bind$4));
 }
 function _M0IP016_24default__implPB4Show6outputGiE(self, logger) {
   logger.method_table.method_0(logger.self, _M0IPC13int3IntPB4Show10to__string(self));
 }
 function _M0MPC13int3Int18to__string_2einner(self, radix) {
   return _M0FPB19int__to__string__js(self, radix);
-}
-function _M0MPC15int645Int6418to__string_2einner(self, radix) {
-  return _M0FPB21int64__to__string__js(self, radix);
 }
 function _M0MPC16string10StringView9to__owned(self) {
   return self.str.substring(self.start, self.end);
@@ -2288,7 +2291,11 @@ function _M0MP37walkzzz4cann4mock10MockAclApi3new() {
   const _bind$5 = [];
   const _tmp$5 = _M0MPB3Map3MapGllE(new _M0TPB9ArrayViewGUllEE(_bind$5, 0, 0), undefined);
   const _bind$6 = [];
-  return new _M0TP37walkzzz4cann4mock10MockAclApi(0, 1, -1, 4096n, 1n, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, _M0MP37walkzzz4cann4mock10MockAclApi3newN6recordS1121, _tmp, _tmp$2, _tmp$3, _tmp$4, _tmp$5, _M0MPB3Map3MapGllE(new _M0TPB9ArrayViewGUllEE(_bind$6, 0, 0), undefined));
+  const _tmp$6 = _M0MPB3Map3MapGllE(new _M0TPB9ArrayViewGUllEE(_bind$6, 0, 0), undefined);
+  const _bind$7 = [];
+  const _tmp$7 = _M0MPB3Map3MapGlbE(new _M0TPB9ArrayViewGUlbEE(_bind$7, 0, 0), undefined);
+  const _bind$8 = [];
+  return new _M0TP37walkzzz4cann4mock10MockAclApi(0, 1, -1, 4096n, 1n, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, _M0MP37walkzzz4cann4mock10MockAclApi3newN6recordS1132, _tmp, _tmp$2, _tmp$3, _tmp$4, _tmp$5, _tmp$6, _tmp$7, _M0MPB3Map3MapGlbE(new _M0TPB9ArrayViewGUlbEE(_bind$8, 0, 0), undefined));
 }
 function _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self) {
   self.call_count = self.call_count + 1 | 0;
@@ -2472,42 +2479,65 @@ function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi22aclrt_
   if (status !== 0) {
     return { _0: status, _1: _M0MP37walkzzz4cann4core13ContextHandle4make(0n) };
   }
+  const _p = self.next_id;
+  self.next_id = BigInt.asUintN(64, self.next_id + 1n);
+  const id = _p;
+  _M0MPB3Map3setGlbE(self.live_context_handles, id, true);
   self.live_contexts = self.live_contexts + 1 | 0;
-  return { _0: 0, _1: _M0MP37walkzzz4cann4core13ContextHandle4make(1n) };
+  return { _0: 0, _1: _M0MP37walkzzz4cann4core13ContextHandle4make(id) };
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi23aclrt__destroy__context(self, context) {
   const status = _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self);
-  if (status === 0 && self.live_contexts > 0) {
-    self.live_contexts = self.live_contexts - 1 | 0;
+  if (status !== 0) {
+    return status;
   }
-  return status;
+  if (_M0MPB3Map8containsGlbE(self.live_context_handles, context.raw)) {
+    _M0MPB3Map6removeGlbE(self.live_context_handles, context.raw);
+    if (self.live_contexts > 0) {
+      self.live_contexts = self.live_contexts - 1 | 0;
+    }
+    return 0;
+  } else {
+    return 200005;
+  }
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi21aclrt__create__stream(self) {
   const status = _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self);
   if (status !== 0) {
     return { _0: status, _1: _M0MP37walkzzz4cann4core12StreamHandle4make(0n) };
   }
+  const _p = self.next_id;
+  self.next_id = BigInt.asUintN(64, self.next_id + 1n);
+  const id = _p;
+  _M0MPB3Map3setGlbE(self.live_stream_handles, id, true);
   self.live_streams = self.live_streams + 1 | 0;
-  return { _0: 0, _1: _M0MP37walkzzz4cann4core12StreamHandle4make(1n) };
+  return { _0: 0, _1: _M0MP37walkzzz4cann4core12StreamHandle4make(id) };
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi22aclrt__destroy__stream(self, stream) {
   const status = _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self);
-  if (status === 0 && self.live_streams > 0) {
-    self.live_streams = self.live_streams - 1 | 0;
+  if (status !== 0) {
+    return status;
   }
-  return status;
+  if (_M0MPB3Map8containsGlbE(self.live_stream_handles, stream.raw)) {
+    _M0MPB3Map6removeGlbE(self.live_stream_handles, stream.raw);
+    if (self.live_streams > 0) {
+      self.live_streams = self.live_streams - 1 | 0;
+    }
+    return 0;
+  } else {
+    return 200005;
+  }
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi26aclrt__synchronize__stream(self, stream) {
-  const status = _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self);
-  if (status === 0 && self.live_streams > 0) {
-    self.live_streams = self.live_streams - 1 | 0;
-  }
-  return status;
+  return _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self);
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi13aclrt__malloc(self, size, policy) {
   const status = _M0MP37walkzzz4cann4mock10MockAclApi10take__fail(self);
   if (status !== 0) {
     return { _0: status, _1: _M0MP37walkzzz4cann4core15DevicePtrHandle4make(0n) };
+  }
+  if (BigInt.asUintN(64, size) > BigInt.asUintN(64, 2147483647n)) {
+    return { _0: 100000, _1: _M0MP37walkzzz4cann4core15DevicePtrHandle4make(0n) };
   }
   const _p = self.next_ptr;
   self.next_ptr = BigInt.asUintN(64, BigInt.asUintN(64, self.next_ptr + 16n) + size);
@@ -2542,23 +2572,34 @@ function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi18aclrt_
   } else {
     const _Some = _bind;
     const _buf = _Some;
-    if ((Number(BigInt.asIntN(32, count)) | 0) > (Number(BigInt.asIntN(32, dest_max)) | 0)) {
+    let _tmp;
+    if (BigInt.asUintN(64, count) > BigInt.asUintN(64, dest_max)) {
+      _tmp = true;
+    } else {
+      let _tmp$2;
+      const _p = _buf.length;
+      if (BigInt.asUintN(64, count) > BigInt.asUintN(64, BigInt.asUintN(64, BigInt(_p)))) {
+        _tmp$2 = true;
+      } else {
+        const _p$2 = src.length;
+        _tmp$2 = BigInt.asUintN(64, count) > BigInt.asUintN(64, BigInt.asUintN(64, BigInt(_p$2)));
+      }
+      _tmp = _tmp$2;
+    }
+    if (_tmp) {
       return 100000;
     }
-    if ((Number(BigInt.asIntN(32, count)) | 0) > _buf.length || (Number(BigInt.asIntN(32, count)) | 0) > src.length) {
-      return 100000;
-    }
-    const _bind$2 = Number(BigInt.asIntN(32, count)) | 0;
-    let _tmp = 0;
+    const n = Number(BigInt.asIntN(32, count)) | 0;
+    let _tmp$2 = 0;
     while (true) {
-      const i = _tmp;
-      if (i < _bind$2) {
+      const i = _tmp$2;
+      if (i < n) {
         if (i >>> 0 < _buf.length) {
           _buf[i] = i >>> 0 < src.length ? src[i] : $oob();
         } else {
           $oob();
         }
-        _tmp = i + 1 | 0;
+        _tmp$2 = i + 1 | 0;
         continue;
       } else {
         break;
@@ -2578,38 +2619,39 @@ function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi18aclrt_
   } else {
     const _Some = _bind;
     const _buf = _Some;
-    if ((Number(BigInt.asIntN(32, count)) | 0) > _buf.length) {
+    const _p = _buf.length;
+    if (BigInt.asUintN(64, count) > BigInt.asUintN(64, BigInt.asUintN(64, BigInt(_p)))) {
       return { _0: 100000, _1: _M0MPC15bytes5Bytes4make(0, 0) };
     }
-    const _p = Number(BigInt.asIntN(32, count)) | 0;
+    const _p$2 = Number(BigInt.asIntN(32, count)) | 0;
     let out;
-    let _p$2;
+    let _p$3;
     _L: {
       _L$2: {
-        if (_p <= 0) {
-          _p$2 = $bytes_literal$0;
+        if (_p$2 <= 0) {
+          _p$3 = $bytes_literal$0;
           break _L$2;
         }
-        const _p$3 = $makebytes(_p, 0 >>> 0 < _buf.length ? _buf[0] : $oob());
+        const _p$4 = $makebytes(_p$2, 0 >>> 0 < _buf.length ? _buf[0] : $oob());
         let _tmp = 1;
         while (true) {
-          const _p$4 = _tmp;
-          if (_p$4 < _p) {
-            if (_p$4 >>> 0 < _p$3.length) {
-              _p$3[_p$4] = _p$4 >>> 0 < _buf.length ? _buf[_p$4] : $oob();
+          const _p$5 = _tmp;
+          if (_p$5 < _p$2) {
+            if (_p$5 >>> 0 < _p$4.length) {
+              _p$4[_p$5] = _p$5 >>> 0 < _buf.length ? _buf[_p$5] : $oob();
             } else {
               $oob();
             }
-            _tmp = _p$4 + 1 | 0;
+            _tmp = _p$5 + 1 | 0;
             continue;
           } else {
             break;
           }
         }
-        out = _p$3;
+        out = _p$4;
         break _L;
       }
-      out = _p$2;
+      out = _p$3;
     }
     return { _0: 0, _1: out };
   }
@@ -2625,20 +2667,27 @@ function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi13aclrt_
   } else {
     const _Some = _bind;
     const _buf = _Some;
-    if ((Number(BigInt.asIntN(32, count)) | 0) > (Number(BigInt.asIntN(32, max_count)) | 0) || (Number(BigInt.asIntN(32, count)) | 0) > _buf.length) {
+    let _tmp;
+    if (BigInt.asUintN(64, count) > BigInt.asUintN(64, max_count)) {
+      _tmp = true;
+    } else {
+      const _p = _buf.length;
+      _tmp = BigInt.asUintN(64, count) > BigInt.asUintN(64, BigInt.asUintN(64, BigInt(_p)));
+    }
+    if (_tmp) {
       return 100000;
     }
-    const _bind$2 = Number(BigInt.asIntN(32, count)) | 0;
-    let _tmp = 0;
+    const n = Number(BigInt.asIntN(32, count)) | 0;
+    let _tmp$2 = 0;
     while (true) {
-      const i = _tmp;
-      if (i < _bind$2) {
+      const i = _tmp$2;
+      if (i < n) {
         if (i >>> 0 < _buf.length) {
           _buf[i] = value & 255;
         } else {
           $oob();
         }
-        _tmp = i + 1 | 0;
+        _tmp$2 = i + 1 | 0;
         continue;
       } else {
         break;
@@ -2697,12 +2746,14 @@ function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi17aclmdl
   if (status !== 0) {
     return status;
   }
-  if (_M0MPB3Map8containsGjbE(self.loaded_models, model_id)) {
-    _M0MPB3Map3setGlbE(self.descs_ready, desc.raw, true);
-    return 0;
-  } else {
+  if (!_M0MPB3Map8containsGjbE(self.loaded_models, model_id)) {
     return 100011;
   }
+  if (!_M0MPB3Map8containsGlbE(self.descs_ready, desc.raw)) {
+    return 200005;
+  }
+  _M0MPB3Map3setGlbE(self.descs_ready, desc.raw, true);
+  return 0;
 }
 function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi24aclmdl__get__num__inputs(self, desc) {
   return _M0MP37walkzzz4cann4mock10MockAclApi12desc__filled(self, desc) ? self.io_shape.num_inputs : 0n;
@@ -2725,10 +2776,11 @@ function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi24aclmdl
     return { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) };
   } else {
     if (BigInt.asIntN(64, index) >= BigInt.asIntN(64, 0n) && BigInt.asIntN(64, index) < BigInt.asIntN(64, self.io_shape.num_inputs)) {
+      const _tmp = self.io_shape.input_size;
       if (4n === 0n) {
         $panic();
       }
-      return { _0: 0, _1: new _M0TPB5ArrayGlE([1n, BigInt.asUintN(64, BigInt.asIntN(64, self.io_shape.input_size) / BigInt.asIntN(64, 4n))], 2) };
+      return { _0: 0, _1: new _M0TPB5ArrayGlE([1n, BigInt.asUintN(64, BigInt.asIntN(64, _tmp) / BigInt.asIntN(64, 4n))], 2) };
     } else {
       return { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) };
     }
@@ -2743,10 +2795,11 @@ function _M0IP37walkzzz4cann4mock10MockAclApiP37walkzzz4cann4core6AclApi25aclmdl
     return { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) };
   } else {
     if (BigInt.asIntN(64, index) >= BigInt.asIntN(64, 0n) && BigInt.asIntN(64, index) < BigInt.asIntN(64, self.io_shape.num_outputs)) {
+      const _tmp = self.io_shape.output_size;
       if (4n === 0n) {
         $panic();
       }
-      return { _0: 0, _1: new _M0TPB5ArrayGlE([1n, BigInt.asUintN(64, BigInt.asIntN(64, self.io_shape.output_size) / BigInt.asIntN(64, 4n))], 2) };
+      return { _0: 0, _1: new _M0TPB5ArrayGlE([1n, BigInt.asUintN(64, BigInt.asIntN(64, _tmp) / BigInt.asIntN(64, 4n))], 2) };
     } else {
       return { _0: 100000, _1: new _M0TPB5ArrayGlE([], 0) };
     }
@@ -2846,7 +2899,7 @@ function _M0MP37walkzzz4cann7runtime5Model10from__descGRP37walkzzz4cann4mock10Mo
   const input_sizes = new _M0TPB5ArrayGmE([], 0);
   const input_dims = new _M0TPB5ArrayGRPB5ArrayGlEE([], 0);
   const input_dtypes = new _M0TPB5ArrayGiE([], 0);
-  let _tmp = _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1319GRP37walkzzz4cann4mock10MockAclApiE;
+  let _tmp = _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1333GRP37walkzzz4cann4mock10MockAclApiE;
   while (true) {
     const i = _tmp;
     if (BigInt.asIntN(64, i) < BigInt.asIntN(64, num_inputs)) {
@@ -2872,7 +2925,7 @@ function _M0MP37walkzzz4cann7runtime5Model10from__descGRP37walkzzz4cann4mock10Mo
   const output_sizes = new _M0TPB5ArrayGmE([], 0);
   const output_dims = new _M0TPB5ArrayGRPB5ArrayGlEE([], 0);
   const output_dtypes = new _M0TPB5ArrayGiE([], 0);
-  let _tmp$2 = _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1320GRP37walkzzz4cann4mock10MockAclApiE;
+  let _tmp$2 = _M0MP37walkzzz4cann7runtime5Model10from__descN7_2abindS1334GRP37walkzzz4cann4mock10MockAclApiE;
   while (true) {
     const i = _tmp$2;
     if (BigInt.asIntN(64, i) < BigInt.asIntN(64, num_outputs)) {
@@ -3031,18 +3084,19 @@ function _M0MP37walkzzz4cann7runtime5Model7executeGRP37walkzzz4cann4mock10MockAc
     const i = _tmp;
     if (i < _bind) {
       const input = _bind$2[i];
-      const _tmp$2 = BigInt.asUintN(64, BigInt(input.length));
+      const _p = input.length;
+      const input_len = BigInt.asUintN(64, BigInt(_p));
       const _bind$3 = self.input_sizes;
       if (i < 0 || i >= _bind$3.len) {
         $panic();
       }
-      if (BigInt.asIntN(64, _tmp$2) > BigInt.asIntN(64, _bind$3.buf[i])) {
-        const _tmp$3 = _M0MPC13int3Int18to__string_2einner(i, 10);
+      if (BigInt.asUintN(64, input_len) > BigInt.asUintN(64, _bind$3.buf[i])) {
+        const _tmp$2 = _M0MPC13int3Int18to__string_2einner(i, 10);
         const _bind$4 = self.input_sizes;
         if (i < 0 || i >= _bind$4.len) {
           $panic();
         }
-        const _bind$5 = _M0FP37walkzzz4cann4core22raise__invalid__tensor(`第 ${_tmp$3} 个输入过大: 期望不超过 ${_M0MPC15int645Int6418to__string_2einner(_bind$4.buf[i], 10)} 字节，实际 ${_M0MPC15int645Int6418to__string_2einner(BigInt.asUintN(64, BigInt(input.length)), 10)} 字节`);
+        const _bind$5 = _M0FP37walkzzz4cann4core22raise__invalid__tensor(`第 ${_tmp$2} 个输入过大: 缓冲区最大 ${_M0MPC16uint646UInt6418to__string_2einner(_bind$4.buf[i], 10)} 字节，实际 ${_M0MPC13int3Int18to__string_2einner(input.length, 10)} 字节`);
         if (_bind$5.$tag === 1) {
           const _ok = _bind$5;
           _ok._0;
@@ -3396,29 +3450,35 @@ function _M0FP37walkzzz4cann10playground13run__identity(mock, raw) {
     const _Some = _bind;
     input = _Some;
   }
+  let cann = undefined;
+  let model = undefined;
+  let model_cleanup_done = false;
+  let cann_cleanup_done = false;
   let _try_err;
   _L: {
     const _bind$2 = _M0MP37walkzzz4cann7runtime4Cann4openGRP37walkzzz4cann4mock10MockAclApiE(mock, 0);
-    let cann;
+    let c;
     if (_bind$2.$tag === 1) {
       const _ok = _bind$2;
-      cann = _ok._0;
+      c = _ok._0;
     } else {
       const _err = _bind$2;
       _try_err = _err._0;
       break _L;
     }
-    const _bind$3 = _M0MP37walkzzz4cann7runtime5Model4loadGRP37walkzzz4cann4mock10MockAclApiE(cann, "identity.om");
-    let model;
+    cann = c;
+    const _bind$3 = _M0MP37walkzzz4cann7runtime5Model4loadGRP37walkzzz4cann4mock10MockAclApiE(c, "identity.om");
+    let m;
     if (_bind$3.$tag === 1) {
       const _ok = _bind$3;
-      model = _ok._0;
+      m = _ok._0;
     } else {
       const _err = _bind$3;
       _try_err = _err._0;
       break _L;
     }
-    const _bind$4 = _M0MP37walkzzz4cann7runtime5Model7executeGRP37walkzzz4cann4mock10MockAclApiE(model, cann, new _M0TPB5ArrayGzE([input], 1));
+    model = m;
+    const _bind$4 = _M0MP37walkzzz4cann7runtime5Model7executeGRP37walkzzz4cann4mock10MockAclApiE(m, c, new _M0TPB5ArrayGzE([input], 1));
     let outputs;
     if (_bind$4.$tag === 1) {
       const _ok = _bind$4;
@@ -3428,7 +3488,12 @@ function _M0FP37walkzzz4cann10playground13run__identity(mock, raw) {
       _try_err = _err._0;
       break _L;
     }
-    const _bind$5 = _M0MP37walkzzz4cann7runtime5Model6unloadGRP37walkzzz4cann4mock10MockAclApiE(model);
+    if (0 >= outputs.len) {
+      $panic();
+    }
+    const result = `ok:${_M0FP37walkzzz4cann10playground14raw__of__bytes(outputs.buf[0])}`;
+    model_cleanup_done = true;
+    const _bind$5 = _M0MP37walkzzz4cann7runtime5Model6unloadGRP37walkzzz4cann4mock10MockAclApiE(m);
     if (_bind$5.$tag === 1) {
       const _ok = _bind$5;
       _ok._0;
@@ -3437,7 +3502,8 @@ function _M0FP37walkzzz4cann10playground13run__identity(mock, raw) {
       _try_err = _err._0;
       break _L;
     }
-    const _bind$6 = _M0MP37walkzzz4cann7runtime4Cann5closeGRP37walkzzz4cann4mock10MockAclApiE(cann);
+    cann_cleanup_done = true;
+    const _bind$6 = _M0MP37walkzzz4cann7runtime4Cann5closeGRP37walkzzz4cann4mock10MockAclApiE(c);
     if (_bind$6.$tag === 1) {
       const _ok = _bind$6;
       _ok._0;
@@ -3446,10 +3512,53 @@ function _M0FP37walkzzz4cann10playground13run__identity(mock, raw) {
       _try_err = _err._0;
       break _L;
     }
-    if (0 >= outputs.len) {
-      $panic();
+    return result;
+  }
+  const _bind$2 = model;
+  if (_bind$2 === undefined) {
+  } else {
+    const _Some = _bind$2;
+    const _m = _Some;
+    if (!model_cleanup_done) {
+      let _try_err$2;
+      _L$2: {
+        _L$3: {
+          const _bind$3 = _M0MP37walkzzz4cann7runtime5Model6unloadGRP37walkzzz4cann4mock10MockAclApiE(_m);
+          if (_bind$3.$tag === 1) {
+            const _ok = _bind$3;
+            _ok._0;
+          } else {
+            const _err = _bind$3;
+            _try_err$2 = _err._0;
+            break _L$3;
+          }
+          break _L$2;
+        }
+      }
     }
-    return `ok:${_M0FP37walkzzz4cann10playground14raw__of__bytes(outputs.buf[0])}`;
+  }
+  const _bind$3 = cann;
+  if (_bind$3 === undefined) {
+  } else {
+    const _Some = _bind$3;
+    const _c = _Some;
+    if (!cann_cleanup_done) {
+      let _try_err$2;
+      _L$2: {
+        _L$3: {
+          const _bind$4 = _M0MP37walkzzz4cann7runtime4Cann5closeGRP37walkzzz4cann4mock10MockAclApiE(_c);
+          if (_bind$4.$tag === 1) {
+            const _ok = _bind$4;
+            _ok._0;
+          } else {
+            const _err = _bind$4;
+            _try_err$2 = _err._0;
+            break _L$3;
+          }
+          break _L$2;
+        }
+      }
+    }
   }
   return `err:${_M0FP37walkzzz4cann4core15describe__error(_try_err)}`;
 }
@@ -3525,6 +3634,6 @@ function _M0FP37walkzzz4cann10playground18cann__dtype__table() {
       break;
     }
   }
-  return _M0MPC15array5Array4joinGsE(lines, _M0FP37walkzzz4cann10playground18cann__dtype__tableN6recordS1474);
+  return _M0MPC15array5Array4joinGsE(lines, _M0FP37walkzzz4cann10playground18cann__dtype__tableN6recordS1504);
 }
 export { _M0FP37walkzzz4cann10playground13cann__version as cann_version, _M0FP37walkzzz4cann10playground25cann__identity__inference as cann_identity_inference, _M0FP37walkzzz4cann10playground22cann__identity__inject as cann_identity_inject, _M0FP37walkzzz4cann10playground21cann__describe__error as cann_describe_error, _M0FP37walkzzz4cann10playground18cann__dtype__table as cann_dtype_table }

@@ -48,7 +48,11 @@ export function hasBanner(text) {
 /** 去掉已有的许可头（含其后的换行），返回剩余内容。 */
 export function stripBanner(text) {
   if (!hasBanner(text)) return text;
-  const end = text.indexOf("*/");
+  // 许可头由两行注释组成：首行 `/*! @license cann.mbt */` 自身的 `*/` 不能当成
+  // 整段头的结束；从首行之后开始找，才能定位到正文块的收尾 `*/`。
+  const afterFirstLine = text.indexOf("\n");
+  if (afterFirstLine < 0) return text;
+  const end = text.indexOf("*/", afterFirstLine);
   if (end < 0) return text;
   return text.slice(end + 2).replace(/^\r?\n/, "");
 }
@@ -100,4 +104,4 @@ function main(argv) {
   process.exit(bad === 0 ? 0 : 1);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv);

@@ -85,7 +85,9 @@ CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/
 - 字节负载用「码元串」编码：16 个码元（0..255）按序表示 16 字节，避免 JS/MoonBit 边界解析。
 - 修改 `playground/playground.mbt` 后须重跑 `moon build --target js --release playground` 并把
   `_build/js/release/build/playground/playground.js` 复制到 `docs/playground.js`（产物入库，
-  Pages main /docs 模式零构建可用），最后跑 `node scripts/check_playground.mjs` 校验导出面与版本。
+  Pages main /docs 模式零构建可用），再跑 `node scripts/license_banner.mjs docs/playground.js`
+  注入许可头，最后跑 `node scripts/check_playground.mjs` 与 `node scripts/check_licensing.mjs`
+  校验导出面、版本与合规头。
 
 ### 约定要点
 
@@ -102,14 +104,15 @@ CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/
 
 ### 测试与门禁
 
-四后端（wasm / wasm-gc / js / native）各 78 测试，共 312：
+四后端（wasm / wasm-gc / js / native）各 81 测试，共 324：
 
 | 包 | 黑盒 | 白盒 |
 |---|---|---|
 | core | 10 | 2 |
-| mock | 20 | — |
+| mock | 25 | — |
 | runtime | 35 | — |
 | tensor | 6 | — |
+| playground | — | 3 |
 
 mock 后端的观测接口（`live_*` / `init_calls` / `finalize_calls` / `set_fail_at` / `reset_call_count` / `calls` / `set_io_shape`）是**测试基础设施**，不要在生产路径使用；`aclrtMalloc` 以 `0xCD` 毒化模拟真机未初始化显存。新增 mock 语义时先问一句「这条路径在 mock 上可观测吗」，否则用例结构上就发现不了缺陷（`docs/test-audit-20261216.md` 的 CD-05..CD-09 全部源于此）。
 

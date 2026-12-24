@@ -7,13 +7,13 @@
   "lines": 235,
   "notice": {
     "file": "NOTICE",
-    "bytes": 12690,
-    "sha256": "3b5cecb1102f4ad2bd9440039da8deca3d4636d47aebec38815edfda59d4c372"
+    "bytes": 12789,
+    "sha256": "0f038ce3910792aac1f2525eddd68a7638ed47b6e902fab723b9093241a197e5"
   },
   "toolchain": {
     "path": "~/.moon/lib/core/NOTICE",
-    "bytes": 7992,
-    "sha256": "a20a618afc132a32e340f567fc2fb4296cfbefda7284422b6085afcd394e478d",
+    "bytes": 11933,
+    "sha256": "463e73022973b5209cbcd260b9b593abc7f326a39f05dd25f6adbef2e45b3956",
     "note": "工具链内 NOTICE 随工具链版本变化，只用于「改编文件路径覆盖」比对，不做逐字比对。"
   }
 }

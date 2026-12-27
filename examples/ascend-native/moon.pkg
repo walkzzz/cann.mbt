@@ -16,12 +16,9 @@ supported_targets = "native"
 // 链接真实 AscendCL。注意键名：当前 moon 版本认 `options("link": {"native": {"cc-link-flags": ...}})`；
 // 旧写法 options("link-flags": [...]) 只会产生一条 unknown key 的 warning 然后被忽略（实测）。
 // Linux 传 `-lascendcl`；Windows(MSVC) 需传库名或 /LIBPATH，例如 "ascendcl.lib"。
+
 options(
-  "link": {
-    "native": {
-      "cc-link-flags": "-lascendcl",
-    },
-  },
+  link: { "native": { "cc-link-flags": "-lascendcl" } },
 )
 
 pkgtype(kind: "executable")

@@ -16,8 +16,12 @@
 
 ```bash
 git clone https://github.com/walkzzz/cann.mbt.git && cd cann.mbt
-bash scripts/hardware_smoke.sh /path/to/your_model.om
+
+bash scripts/hardware_smoke.sh --device-only      # 手上还没有 .om：先拿设备侧证据（L1）
+bash scripts/hardware_smoke.sh /path/model.om     # 有 .om：端到端证据（L2）
 ```
+
+> **别拿 `moon run cmd/main` 当真机证据。** `cmd/main` 用的是 `@mock.MockAclApi`，在真机上跑它仍然不碰 `libascendcl`——屏幕上会出现「会话已打开」但那只是 mock。真机只认 `examples/ascend-native` + `NativeAclApi` 这条链路，也就是本节的脚本。
 
 脚本按顺序做四件事，任一步失败即非零退出并指出断在哪：
 
@@ -57,3 +61,22 @@ bash scripts/hardware_smoke.sh /path/to/your_model.om
 3. **借用同学/实验室的 Atlas 200I DK**：这是最省事的一种，`examples/ascend-native/` 已经把"要装什么、要传什么参数"写死在 `moon.pkg` 与 `main.mbt` 的注释里。
 
 三者都不成立时，本仓库的做法是**保留缺口、写清原因**（`docs/known-gaps.md` CG-13），而不是用桩库伪造链接覆盖率——假 `libascendcl.so` 只验证符号名存在，不验证结构体布局，产生的绿灯比没有更危险。
+
+## 六、两级证据口径（L1 / L2）
+
+| 等级 | 怎么跑 | 证明了什么 | 没证明什么 |
+|---|---|---|---|
+| **L1 设备侧** | `bash scripts/hardware_smoke.sh --device-only` | `aclInit` / `aclrtSetDevice` / `aclrtCreateContext` / `aclrtCreateStream` / 销毁 / `aclFinalize` 在真卡上成立；`libascendcl` 的符号、调用约定、返回码都对得上 | 不涉及 OM 加载与推理；`.om` 相关结构体（`aclmdlDesc` / `aclmdlIODims`）未验证 |
+| **L2 端到端** | `bash scripts/hardware_smoke.sh /path/model.om` | 上面全部 + `aclmdlLoadFromFile` / `aclmdlExecute` / 显存 H2D、D2H 往返，输出逐字节可见 | 不证明性能、不证明多型号兼容（要写清机型与 CANN 版本） |
+
+L1 不是"退而求其次的假证据"：它把 native 层从 0 覆盖推到"设备句柄这一段真的跑过"，足以否掉「ABI 全错」这类最致命的风险。L2 才是完整闭环。记录里两级都认，但**必须标清等级**，不许把 L1 当作真机结论。
+
+## 七、950 系列与 aarch64 宿主机的前置检查
+
+昇腾 950 系列宿主机大概率是 aarch64（鲲鹏）。上机后先跑这三条，任一条不成立就先解决它：
+
+1. **MoonBit 有没有 aarch64 产物**：官方安装脚本 `https://cli.moonbitlang.com/install/unix.sh` 里 `Linux aarch64` 分支存在，对应产物 `.../binaries/latest/moonbit-linux-aarch64.tar.gz`（2026-12-27 实测 HTTP 200，约 117 MB）。所以装法是标准一条：`curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash`。
+2. **网络能不能到 mooncakes.io**：`examples/ascend-native` 的 `moon.mod` 声明 `walkzzz/cann@0.1.4`，`moon update` 要拉 registry 包（脚本第 4 段会自动探测并打印结果）。
+3. **`atc` 在不在**：没有 `.om` 时用 L1；要从 ONNX 现造一个，需要 CANN 自带的 `atc`（脚本也会打印它在不在）。
+
+CANN 版本上：950 系列对应的 toolkit 比 800 / 300 系列新，`acl.h` 布局以该版本官方头为准——`acl/cann_stub.c` 用 `__has_include(<acl/acl.h>)` 优先取官方头，这正是为了在这种"版本比开发机新"的场景下不靠手抄常量。若真机上出现 `ACL_ERROR_INVALID_PARAM` 一类错误，先比对 `cann_stub.c` 里维度打包与该版本头的 `aclmdlIODims` 定义。

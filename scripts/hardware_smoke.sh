@@ -8,15 +8,26 @@
 #   4. 把上面全部原样写进 docs/hardware-smoke-<UTC 日期>.md（正文是真实输出，不是模板）
 #
 # 用法：
-#   bash scripts/hardware_smoke.sh                  # 默认模型 ./identity.om
-#   bash scripts/hardware_smoke.sh /path/model.om    # 指定 OM 模型
-# 退出码：0 冒烟通过；非 0 = 环境缺失或推理失败（脚本会打印缺哪一环）。
+#   bash scripts/hardware_smoke.sh                   # 端到端：设备 + OM + 推理（默认 ./identity.om）
+#   bash scripts/hardware_smoke.sh /path/model.om     # 指定 OM 模型
+#   bash scripts/hardware_smoke.sh --device-only      # 只验设备侧（手上还没有 .om 时用这个）
+# 退出码：0 冒烟通过；90/91/92 = 目录 / moon update / 编译链接失败；其余非零 = 推理失败。
+#
+# 注意：`moon run cmd/main` 跑的是 **Mock 后端**，不碰 libascendcl，不能当真机证据。
+# 真机证据只认本脚本这条链路（examples/ascend-native + NativeAclApi）。
 
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SAMPLE_DIR="$REPO_ROOT/examples/ascend-native"
-MODEL="${1:-${CANN_SMOKE_MODEL:-identity.om}}"
+ARG1="${1:-}"
+DEVICE_ONLY=""
+if [ "$ARG1" = "--device-only" ]; then
+  DEVICE_ONLY="--device-only"
+  MODEL="${CANN_SMOKE_MODEL:-identity.om}"
+else
+  MODEL="${ARG1:-${CANN_SMOKE_MODEL:-identity.om}}"
+fi
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="$REPO_ROOT/docs/hardware-smoke-$(date -u +%Y%m%d).md"
 
@@ -60,7 +71,18 @@ section "3. MoonBit 工具链" >>"$EVIDENCE"
 { moon version --all 2>&1 || echo "moon: 未找到"; } >>"$EVIDENCE"
 end_block >>"$EVIDENCE"
 
-section "4. 消费方样例（examples/ascend-native，从 registry 取 walkzzz/cann）" >>"$EVIDENCE"
+section "4. 平台与工具链可用性（950 / aarch64 机器重点看这段）" >>"$EVIDENCE"
+{
+  echo "uname -m: $(uname -m)"
+  echo "glibc: $(getconf GNU_LIBC_VERSION 2>/dev/null || ldd --version 2>&1 | head -1)"
+  echo "--- ATC（生成 .om 用；只在 --device-only 之外的场景需要）"
+  (command -v atc && atc --version) || echo "atc: 未找到（无 .om 时请改用 --device-only）"
+  echo "--- 网络（取 registry 包 / 装工具链）"
+  (curl -sSI -m 10 https://mooncakes.io | head -1) || echo "mooncakes.io 不可达"
+} >>"$EVIDENCE" 2>&1
+end_block >>"$EVIDENCE"
+
+section "5. 消费方样例（examples/ascend-native，从 registry 取 walkzzz/cann）" >>"$EVIDENCE"
 log "" >>"$EVIDENCE"
 end_block >>"$EVIDENCE"
 
@@ -70,7 +92,11 @@ run_log="$(mktemp)"
   cd "$SAMPLE_DIR" || exit 90
   moon update || exit 91
   moon build --target native || exit 92
-  CANN_SMOKE_MODEL="$MODEL" moon run . --target native -- "$MODEL"
+  if [ -n "$DEVICE_ONLY" ]; then
+    CANN_SMOKE_MODEL="$MODEL" moon run . --target native -- --device-only
+  else
+    CANN_SMOKE_MODEL="$MODEL" moon run . --target native -- "$MODEL"
+  fi
 ) >"$run_log" 2>&1
 rc=$?
 
@@ -79,8 +105,11 @@ rc=$?
   cat "$run_log"
   echo '```'
   echo
-  if [ "$rc" -eq 0 ] && grep -q "HARDWARE_SMOKE_OK" "$run_log"; then
-    echo "**结论：通过。** 五步（初始化 / 加载 / 推理 / 卸载 / 关闭）全部打印成功，进程退出码 0。"
+  if [ "$rc" -eq 0 ] && grep -q "HARDWARE_SMOKE_OK_DEVICE_ONLY" "$run_log"; then
+    echo "**结论：设备侧通过（证据等级 L1）。** aclInit / 设备设置 / 上下文 / 流 / 关闭全部成功，进程退出码 0。"
+    echo "L1 只证明 native FFI 与设备句柄这一层；OM 加载与推理仍需 L2（去掉 \`--device-only\`，给一个 .om）。"
+  elif [ "$rc" -eq 0 ] && grep -q "HARDWARE_SMOKE_OK" "$run_log"; then
+    echo "**结论：端到端通过（证据等级 L2）。** 五步（初始化 / 加载 / 推理 / 卸载 / 关闭）全部打印成功，进程退出码 0。"
   else
     echo "**结论：未通过（退出码 $rc）。** 上面的终端输出即为证据；按 [hardware-smoke.md](hardware-smoke.md) 的失败分类先定位是环境还是绑定层。"
   fi

@@ -139,4 +139,4 @@ jobs:
         working-directory: examples/ascend-native
         run: |
           moon update
-          moon check --target native
+          moon check --target native --deny-warn

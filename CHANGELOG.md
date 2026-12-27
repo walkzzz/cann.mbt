@@ -23,6 +23,12 @@
 - **`scripts/hardware_smoke.sh`**：一条命令采集环境证据（`uname` / `npu-smi` / `version.cfg` / `libascendcl` 定位 / `moon version --all`）、编译并运行样例，把当次真实输出原样写成 `docs/hardware-smoke-<日期>.md`；任一步失败即非零退出并指出断点。
 - **`docs/hardware-smoke.md`**：执行手册 + 判定口径（通过/环境问题/语义问题/链接问题/无硬件五类），并明确写出「截至 2026-12-27 本仓库没有真机记录」这一事实与三条备选取证路径。
 
+### Added — 真机证据分级（对手上没有 .om 的情况）
+
+- `examples/ascend-native` 新增 `--device-only` 模式：没有 `.om` 模型时也能拿到**设备侧证据**（`aclInit` / `aclrtSetDevice` / 上下文 / 流 / 销毁 / `aclFinalize`），成功打印 `HARDWARE_SMOKE_OK_DEVICE_ONLY`。
+- `scripts/hardware_smoke.sh` 支持 `--device-only` 透传；记录文件按证据等级写结论（L1 设备侧 / L2 端到端），并新增第 4 段探测 `uname -m`、glibc、`atc` 是否存在、`mooncakes.io` 是否可达。
+- `docs/hardware-smoke.md` 新增「两级证据口径（L1 / L2）」与「950 系列与 aarch64 宿主机的前置检查」，并在命令区明确写出：**`moon run cmd/main` 跑的是 Mock 后端，不能当真机证据**（申请算力时最容易踩的一条）。
+
 ### Fixed — 文档错误（会误导消费方）
 
 - **链接写法失效**：README / README.mbt.md / AGENTS.md 此前教消费方写 `options("link-flags": ["-lascendcl"])`。实测当前 `moon` 版本对该键只给一条 `Unknown configuration key` warning 然后**忽略**——照抄的消费方会静默拿不到 `-lascendcl`，链接阶段才报错。已改为 `options("link": {"native": {"cc-link-flags": "-lascendcl"}})`，并用一个不存在的库名探针验证该键确实传到了链接器。

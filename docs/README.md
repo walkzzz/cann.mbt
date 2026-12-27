@@ -13,6 +13,7 @@
 | [test-audit-20261216.md](test-audit-20261216.md) | 本轮审计发现的 9 项缺陷与修法 | 评审 / 后继维护者 |
 | [response-to-review-202612.md](response-to-review-202612.md) | 给评审委员会的说明信（本轮整改与证据锚点） | 评审 |
 | [review-checklist-202612.md](review-checklist-202612.md) | 评审十问自答 + 提交者自检清单（每条带仓库锚点） | 评审 / 提交者 |
+| [acceptance-202612.md](acceptance-202612.md) | 官方验收十项硬指标逐条对账（证据锚点 + 复跑判定 + 快照前约束） | 评审 / 提交者 |
 | [metrics.json](metrics.json) | 全部数字的唯一来源（版本/用例/覆盖率/门禁/状态向量 S(t)） | 所有人 |
 | [ci-cd.md](ci-cd.md) | CI 矩阵、发布流程、真机接入步骤 | 维护者 |
 | [fusion-review-0.1.1.md](fusion-review-0.1.1.md) | 0.1.1 时期的融合评审报告（历史快照，数字以当时为准） | 历史对照 |

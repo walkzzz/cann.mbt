@@ -136,13 +136,22 @@ let result = try {
 `acl` 包通过 `extern "C"` 绑定 `libascendcl`，仅支持 native 后端。消费方需自行：
 
 1. 安装华为 CANN toolkit（含 AscendCL 头文件与 `libascendcl`）；
-2. 在你的应用 `moon.pkg` 中添加链接配置，例如：
+2. 在你的应用 `moon.pkg` 里声明链接参数（键名是 `options("link": ...)`；旧写法
+   `options("link-flags": [...])` 在当前 moon 版本只会给一条 unknown key 警告然后被**忽略**，
+   实测确认过）：
 
 ```
 options(
-  "link-flags": [ "-lascendcl" ],
+  "link": {
+    "native": {
+      "cc-link-flags": "-lascendcl",
+    },
+  },
 )
 ```
+
+   Linux 用 `-lascendcl`；Windows（MSVC）传库名或库路径，例如 `ascendcl.lib` /
+   `/LIBPATH:C:\...\lib`。`examples/ascend-native/` 是可照抄的完整样例。
 
 3. 运行环境需已安装昇腾 NPU 驱动并配置 `LD_LIBRARY_PATH`（Linux）/ `PATH`（Windows）。
 

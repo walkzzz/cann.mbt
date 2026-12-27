@@ -16,6 +16,19 @@
 - `README.md` mooncakes 徽章由 `v0.1.1` 修正为 `v0.1.4`（与 `moon.mod` 及 registry 一致；此前是评审可见的版本不一致）。
 - `docs/ci-cd.md` 同步入口表（新增 macOS 矩阵行）、测试格子数（24 格 → push 16 轮 + 周度 8 轮）、§6 新增第 6 条 macOS 容量缺口与判据；`AGENTS.md` 的 CI 描述同步。
 
+### Added — 可消费性与真机取证（对验收第 6 条）
+
+- **`examples/consumer/`（独立模块）**：`moon.mod` 里只声明 `walkzzz/cann@0.1.4`，从 mooncakes 取包，跑 mock 全流程并打印 `consumer sample ok`。仓库内其它示例都吃工作区源码，只有这条链路能证明**发布物可被第三方消费**。CI 新增 `consumer` job 每次跑它。
+- **`examples/ascend-native/`（独立模块）**：`@acl.NativeAclApi` + `cc-link-flags` 的真机冒烟样例，五步各打印一行，成功打印 `HARDWARE_SMOKE_OK`，失败带 ACL 错误码并 `panic`（非零退出）。CI 只做 `moon check`（不链接、不需要硬件），链接与运行留给真机。
+- **`scripts/hardware_smoke.sh`**：一条命令采集环境证据（`uname` / `npu-smi` / `version.cfg` / `libascendcl` 定位 / `moon version --all`）、编译并运行样例，把当次真实输出原样写成 `docs/hardware-smoke-<日期>.md`；任一步失败即非零退出并指出断点。
+- **`docs/hardware-smoke.md`**：执行手册 + 判定口径（通过/环境问题/语义问题/链接问题/无硬件五类），并明确写出「截至 2026-12-27 本仓库没有真机记录」这一事实与三条备选取证路径。
+
+### Fixed — 文档错误（会误导消费方）
+
+- **链接写法失效**：README / README.mbt.md / AGENTS.md 此前教消费方写 `options("link-flags": ["-lascendcl"])`。实测当前 `moon` 版本对该键只给一条 `Unknown configuration key` warning 然后**忽略**——照抄的消费方会静默拿不到 `-lascendcl`，链接阶段才报错。已改为 `options("link": {"native": {"cc-link-flags": "-lascendcl"}})`，并用一个不存在的库名探针验证该键确实传到了链接器。
+- **`check_consistency.mjs` 计数被嵌套模块污染**：新增 `examples/consumer` 后跑 `moon update`，`.mooncakes` 缓存里的依赖测试文件被计入用例数（82 被算成 164）、依赖包被计入包数（7 被算成 16）。修正遍历判据：跳过 `.mooncakes`；含 `moon.mod` 的子树视为另一模块，不计数不递归。
+- `README.mbt.md`（mooncakes 首页）补「项目目标 / 非目标」「环境要求」「复现」三节，修掉仍写「三 OS × 四后端矩阵」的旧描述。
+
 ### Note
 
 - 本轮无源码与接口变更（`moon info` 无漂移），故不升版本号，留在 `[Unreleased]`；`0.1.4` 仍是当前发布版本。

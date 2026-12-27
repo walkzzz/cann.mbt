@@ -1,0 +1,24 @@
+// examples/consumer：仓库外的消费方最小样例（独立模块，从 mooncakes 取 walkzzz/cann）
+//
+// 与 cmd/main 的区别：cmd/main 在**本仓库内**用源码包；这里模拟真正的外部用户——
+// 自己的 moon.mod 里声明 `walkzzz/cann@0.1.4`，只通过公开 API 使用。
+// 这条链能跑通，才说明「发布到 mooncakes 的包」真的可被第三方消费。
+//
+// 换真机后端时要链接 libascendcl，正确写法是下面的 options（**不是** 旧文档里的
+// options("link-flags": [...])——那个键在当前 moon 版本里会被忽略并只给一条 warning）：
+//
+// options(
+//   "link": {
+//     "native": {
+//       "cc-link-flags": "-lascendcl",
+//     },
+//   },
+// )
+import {
+  "walkzzz/cann/core",
+  "walkzzz/cann/mock",
+  "walkzzz/cann/runtime",
+  "walkzzz/cann/tensor",
+}
+
+pkgtype(kind: "executable")

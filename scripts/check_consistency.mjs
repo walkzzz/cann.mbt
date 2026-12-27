@@ -73,7 +73,15 @@ for (const doc of [
 // 3. 测试用例数：统计 *_test.mbt / *_wbtest.mbt 中的 `test "`
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
-    if (name === "_build" || name === "target" || name === ".git" || name === "node_modules") {
+    if (
+      name === "_build" ||
+      name === "target" ||
+      name === ".git" ||
+      name === "node_modules" ||
+      // 依赖缓存：examples/consumer 跑 moon update 后会把 registry 上的包解到这里，
+      // 其中的 *_test.mbt 不是本模块的用例，必须跳过（否则用例数被重复计数）
+      name === ".mooncakes"
+    ) {
       continue;
     }
     const p = join(dir, name);
@@ -112,10 +120,13 @@ for (const doc of ["README.md", "README.mbt.md"]) {
 function countPackages(dir) {
   let n = 0;
   for (const name of readdirSync(dir)) {
-    if (name === "_build" || name === "target" || name === ".git") continue;
+    if (name === "_build" || name === "target" || name === ".git" || name === ".mooncakes") continue;
     const p = join(dir, name);
     if (!statSync(p).isDirectory()) continue;
     const entries = readdirSync(p);
+    // 含 moon.mod 的目录是另一个模块（如 examples/consumer 的第三方消费方样例），
+    // 它的包属于那个模块，不计入本模块包数，也不向下递归。
+    if (entries.includes("moon.mod")) continue;
     if (entries.includes("moon.pkg") && entries.some((e) => e.endsWith(".mbt"))) n++;
     n += countPackages(p);
   }

@@ -64,6 +64,9 @@ jobs:
           node scripts/check_licensing.mjs
           node scripts/license_banner.mjs --check docs/playground.js
 
+      - name: shell script syntax (hardware smoke harness)
+        run: bash -n scripts/hardware_smoke.sh
+
       # 定律 4（门禁适配）：新增门禁先以告警态运行，采集 CI 命中率/误报后再转阻断。
       - name: native instrumentation coverage (core >= 98%, advisory)
         continue-on-error: true
@@ -100,3 +103,40 @@ jobs:
 
       - name: moon test --release (${{ matrix.target }})
         run: moon test --target ${{ matrix.target }} --warn-list +73 --deny-warn --release
+
+  # 消费方视角：examples/consumer 是**独立模块**，只从 mooncakes 取 walkzzz/cann，
+  # 不碰本仓库源码。它能编译并跑出结果，才说明「发布到 registry 的包」真的可被第三方消费
+  # （这是本仓库所有示例里唯一走发布链路的证据；其它示例用的是工作区源码）。
+  consumer:
+    name: consumer sample (registry)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: moon update (fetch walkzzz/cann from registry)
+        working-directory: examples/consumer
+        run: moon update
+
+      - name: run consumer sample
+        working-directory: examples/consumer
+        run: moon run . --target native
+
+      - name: consumer sample must print the success line
+        working-directory: examples/consumer
+        run: |
+          out="$(moon run . --target native)"
+          echo "$out"
+          echo "$out" | grep -q "consumer sample ok"
+
+      # 真机样例在这里只能做到「编译期成立」：check 不链接，所以不需要 libascendcl。
+      # 它证明的是「消费方按文档接 @acl.NativeAclApi + cc-link-flags 的写法能通过编译」，
+      # 链接与运行必须在有昇腾卡的机器上，见 docs/hardware-smoke.md。
+      - name: ascend-native sample typechecks (no link, no hardware)
+        working-directory: examples/ascend-native
+        run: |
+          moon update
+          moon check --target native

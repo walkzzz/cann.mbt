@@ -60,7 +60,7 @@ You can browse and install extra skills here:
 - moon 工具链：0.1.20261126
 - 本机无 Ascend 硬件与 CANN toolkit：开发/测试用 `@mock.MockAclApi`（纯 MoonBit 恒等模型 + 错误注入）；`@acl.NativeAclApi` 供昇腾设备消费方使用（extern "C" 直连 libascendcl，仅 native 后端）
 
-### 包结构（7 包 + docs）
+### 包结构（7 包 + docs + 2 个示例模块）
 
 ```
 cann.mbt/        # 根包 — 文档入口（cann.mbt）
@@ -73,13 +73,16 @@ cann.mbt/        # 根包 — 文档入口（cann.mbt）
 ├── playground/  # 浏览器演示导出层（js 后端，#export_name 5 函数，pkgtype foreign_library）
 ├── scripts/     # 门禁与度量脚本：check_consistency / check_docs / check_licensing / check_playground /
 │                #   coverage / mutation / system_metrics / license_banner（CI 与 pre-commit 调用）
+├── examples/    # 两个**独立模块**（各有 moon.mod，不属于本模块的包；门禁脚本跳过其子树）
+│   ├── consumer/       # 第三方视角：moon.mod 里只写 walkzzz/cann@0.1.4，从 registry 取包跑 mock 全流程
+│   └── ascend-native/  # 真机冒烟：@acl.NativeAclApi + options("link":...) 链接 libascendcl，仅 native
 └── docs/        # GitHub Pages 演示页（index.html + app.js + style.css + playground.js 产物入库）
                  #   与文档：TEST_REPORT / test-system-theory / known-gaps / ci-cd / metrics.json
 ```
 
 依赖拓扑：core（零依赖）← mock / acl / tensor / runtime ← cmd/main / playground，线性无环。
 
-CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/文档治理/check/接口漂移/build/demo 冒烟/playground 产物语义/许可 + 告警态插桩覆盖率与状态向量 + test：ubuntu/windows × 4 后端矩阵）；`.github/workflows/macos_matrix.yml`（macOS × 4 后端，周度 + 手动，因账号侧 macOS runner 连续排队被平台取消）；`.github/workflows/pages.yml`（构建 playground.js、校验导出面与版本后部署 docs/ 到 GitHub Pages）。细节与已知缺口见 `docs/ci-cd.md`；本地钩子 `.githooks/pre-commit` 跑 fmt + check + 一致性 + 文档治理。
+CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/文档治理/check/接口漂移/build/demo 冒烟/playground 产物语义/许可 + 告警态插桩覆盖率与状态向量 + test：ubuntu/windows × 4 后端矩阵 + consumer 示例（从 registry 取包编译并运行，验证发布物可被第三方消费））；`.github/workflows/macos_matrix.yml`（macOS × 4 后端，周度 + 手动，因账号侧 macOS runner 连续排队被平台取消）；`.github/workflows/pages.yml`（构建 playground.js、校验导出面与版本后部署 docs/ 到 GitHub Pages）。细节与已知缺口见 `docs/ci-cd.md`；本地钩子 `.githooks/pre-commit` 跑 fmt + check + 一致性 + 文档治理。
 
 ### playground 约定
 
@@ -116,6 +119,8 @@ CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/
 | tensor | 6 | — |
 | playground | — | 3 |
 
+`examples/` 下两个模块是**独立模块**（各有 `moon.mod`）：`moon` 在根目录不会编译它们，`check_consistency.mjs` 也按「含 `moon.mod` 的子树不计入本模块包数、`.mooncakes` 依赖缓存不计入用例数」跳过——改这两个脚本的遍历逻辑时别把这条判据删掉，否则用例数会被重复计数（实测过：82 会被算成 164）。`examples/consumer` 跑 `moon update` 会拉 registry 包，`examples/ascend-native` 只在有 CANN 的机器上才能链接，CI 里对它只做 `moon check`（不链接）。真机取证流程见 `docs/hardware-smoke.md`。
+
 mock 后端的观测接口（`live_*` / `init_calls` / `finalize_calls` / `set_fail_at` / `reset_call_count` / `calls` / `set_io_shape`）是**测试基础设施**，不要在生产路径使用；`aclrtMalloc` 以 `0xCD` 毒化模拟真机未初始化显存。新增 mock 语义时先问一句「这条路径在 mock 上可观测吗」，否则用例结构上就发现不了缺陷（`docs/test-audit-20261216.md` 的 CD-05..CD-09 全部源于此）。
 
 ```bash
@@ -135,10 +140,16 @@ node scripts/system_metrics.mjs --repeats 3   # 状态向量 S(t)，写 docs/met
 
 ### 本机后端链接（消费方）
 
-`acl` 包不加 link-flags（库包无需链接）。消费方应用自行安装 CANN toolkit，并在自身 `moon.pkg` 中配置：
+`acl` 包不加链接参数（库包无需链接）。消费方自行安装 CANN toolkit，并在自身 `moon.pkg` 中配置：
 
 ```
 options(
-  "link-flags": [ "-lascendcl" ],
+  "link": {
+    "native": {
+      "cc-link-flags": "-lascendcl",
+    },
+  },
 )
 ```
+
+键名必须是 `options("link": {...})`：旧的 `options("link-flags": [...])` 在当前 moon 版本会被忽略（只有一条 unknown key warning，实测）。Linux 传 `-lascendcl`，Windows(MSVC) 传库名或 `/LIBPATH`。可照抄 `examples/ascend-native/`。

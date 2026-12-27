@@ -36,6 +36,8 @@ bash scripts/hardware_smoke.sh /path/to/your_model.om
 | `moon build` 报 `cannot find -lascendcl` | 链接参数或路径问题 | 见 `README.md`「本机后端链接说明」：键名是 `options("link": {"native": {"cc-link-flags": ...}})`，旧的 `link-flags` 写法会被忽略 |
 | `npu-smi` 无设备 | 无硬件/驱动未装 | 不是本仓库问题，换机器 |
 
+脚本自身的退出码可直接定位断点：`90` 进不了样例目录，`91` `moon update` 失败（多半是网络或 mooncakes 不可达），`92` 编译或链接失败（缺 `libascendcl` / 参数不对），其余非零来自样例进程本身（推理失败，输出里带 ACL 错误码）。
+
 **单次通过 ≠ 全型号通过**：记录必须写清机型（如 Atlas 200I DK A2）、CANN 版本、驱动版本、日期。缺任一项的记录只能算"某台机器某天跑过"，不能推广。
 
 ## 四、当前事实（写在这里，避免评审自己猜）

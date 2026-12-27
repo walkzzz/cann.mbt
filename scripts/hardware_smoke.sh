@@ -44,8 +44,10 @@ section "2. CANN / AscendCL" >>"$EVIDENCE"
 {
   echo "ASCEND_HOME=${ASCEND_HOME:-<未设置>}"
   echo "ASCEND_TOOLKIT_HOME=${ASCEND_TOOLKIT_HOME:-<未设置>}"
+  # 注意：变量可能未设置，这里一律用 ${VAR:-} 形式，避免 set -u 直接把脚本打死
   for f in /usr/local/Ascend/ascend-toolkit/latest/version.cfg \
-           "$ASCEND_HOME/version.cfg" "$ASCEND_TOOLKIT_HOME/version.cfg"; do
+           "${ASCEND_HOME:-/nonexistent}/version.cfg" \
+           "${ASCEND_TOOLKIT_HOME:-/nonexistent}/version.cfg"; do
     [ -f "$f" ] && { echo "--- $f"; cat "$f"; }
   done
   echo "--- libascendcl 定位"

@@ -1,0 +1,46 @@
+name: macos-matrix
+
+# 为什么单独开一个工作流：macOS runner 在账号侧长期排队，实测连续三次有 1–2 个矩阵格在
+# 15:00 被平台取消（`runner_name` 为空——一个 runner 都没分到，不是测试超时）。
+# 让它在每次 push 上跑，等于每次 push 都给仓库挂一个红叉，而那个红叉不含任何代码信息。
+# 所以把 macOS × 四后端的覆盖搬到这里：周度 + 手动，能力不减，push 门禁只留能稳定拿到 runner 的两家。
+#
+# 判据（这条工作流红 = 真问题）：同一 commit 上 ubuntu / windows 已绿、而这里红，
+# 说明是 macOS 侧的真实差异（路径分隔符、换行、locale、文件锁），必须修；若仍是「取消」而非「失败」，
+# 一律按 CI 容量记录在 docs/ci-cd.md §6，不当作代码缺陷。
+
+on:
+  schedule:
+    - cron: "23 1 * * 1"   # 每周一 01:23 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: macos-matrix
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (macos-latest / ${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [wasm, wasm-gc, js, native]
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: moon version
+        run: moon version --all
+
+      - name: moon update
+        run: moon update
+
+      - name: moon test (${{ matrix.target }})
+        run: moon test --target ${{ matrix.target }} --warn-list +73 --deny-warn
+
+      - name: moon test --release (${{ matrix.target }})
+        run: moon test --target ${{ matrix.target }} --warn-list +73 --deny-warn --release

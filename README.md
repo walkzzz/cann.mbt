@@ -3,11 +3,30 @@
 [![check](https://github.com/walkzzz/cann.mbt/actions/workflows/stable_check.yml/badge.svg)](https://github.com/walkzzz/cann.mbt/actions/workflows/stable_check.yml)
 [![Pages](https://github.com/walkzzz/cann.mbt/actions/workflows/pages.yml/badge.svg)](https://github.com/walkzzz/cann.mbt/actions/workflows/pages.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![mooncakes](https://img.shields.io/badge/mooncakes-v0.1.1-orange)](https://mooncakes.io/docs/walkzzz/cann)
+[![mooncakes](https://img.shields.io/badge/mooncakes-v0.1.4-orange)](https://mooncakes.io/docs/walkzzz/cann)
 
 MoonBit 华为昇腾 CANN 绑定：通过 AscendCL（ACL）C API 驱动昇腾 NPU —— 设备/上下文/流管理、设备内存、OM 模型加载与推理；内置纯 MoonBit Mock 后端（无硬件即可全流程开发与测试）与 Tensor 工具。
 
 **[在线演示](https://walkzzz.github.io/cann.mbt/)** · **[模块文档 README.mbt.md](README.mbt.md)** · **[测试报告](docs/TEST_REPORT.md)** · **[测试系统理论映射](docs/test-system-theory.md)** · **[已知边界](docs/known-gaps.md)** · **[项目申报书](hackathon2026_cann_proposal.md)** · **[技术方案](MoonBit对接华为昇腾CANN绑定方案.md)** · **[路线图](ROADMAP.md)** · **[融合评审](docs/fusion-review-0.1.1.md)** · **[CI/CD](docs/ci-cd.md)**
+
+## 项目目标
+
+用 MoonBit 把华为昇腾 CANN 的 AscendCL（ACL）C API 做成语义正确、可无硬件验证的绑定，让 MoonBit 程序能在昇腾 NPU 上做设备管理与模型推理，并且**在没有昇腾硬件的机器上也能把全部核心路径跑通、跑绿**。
+
+**目标**
+
+- 覆盖 ACL 的设备/上下文/流/内存/模型五段生命周期，以及同步推理的完整闭环；
+- 把「后端」抽成 `pub(open) trait AclApi`，同一套高层 API 可换 Mock 与本机实现；
+- 让失败路径与资源释放也可测（错误注入 + `errdefer` 逆序回滚 + 泄漏断言）；
+- 四后端（wasm / wasm-gc / js / native）× 严格告警模式的持续集成门禁；
+- 以 OSI 许可（Apache-2.0）发布到 mooncakes.io，可被 `moon add` 直接消费。
+
+**非目标（明确不承诺）**
+
+- **不替代 CANN 本身**：不实现算子、不做图优化、不做模型转换（`.om` 由 ATC 产出）；
+- **不承诺真机等价**：mock 绿只证明 mock 语义下正确。本仓库开发机无昇腾硬件，真机行为需消费方在自有环境冒烟；
+- 不覆盖 ACL 的异步推理、算子级（`aclop`）、DVPP 图像预处理等子 API（见 [已知边界](docs/known-gaps.md)）；
+- 不支持 `acl` 包的非 native 后端（它 `extern "C"` 依赖 `libascendcl`，这是设计约束而非缺口）。
 
 ## 特性
 
@@ -52,10 +71,20 @@ cmd/main · playground
 
 ## 安装
 
+**环境要求**
+
+| 项 | 要求 |
+|---|---|
+| MoonBit 工具链 | `moonc` ≥ `1.0.0-rc3`（本仓库实测 `moonc v1.0.0-rc3+59b6157b9`，2026-12-22 构建，`moon version --all` 可查） |
+| 后端 | wasm / wasm-gc / js / native 四者皆可；`acl` 包另需 native + `libascendcl` |
+| 真机推理（可选） | 昇腾 NPU 驱动 + 华为 CANN toolkit（提供 `libascendcl` 与头文件） |
+
 ```bash
 moon add walkzzz/cann
 moon update
 ```
+
+不装 CANN、没有昇腾卡也能用：默认走 `@mock.MockAclApi`，下面「快速开始」与「复现」两节均不需要硬件。
 
 ## 快速开始
 
@@ -119,9 +148,38 @@ options(
 
 无昇腾硬件时使用 `@mock.MockAclApi` 即可完成全部开发与测试（含故障注入与资源泄漏断言）。**mock 绿灯只证明 mock 语义下正确，不等于真机可用**；真机需自行冒烟，见 [融合评审报告](docs/fusion-review-0.1.1.md)。
 
+## 复现
+
+从零复现本仓库声明的全部结论（无硬件，约 3–5 分钟）：
+
+```bash
+git clone https://github.com/walkzzz/cann.mbt.git && cd cann.mbt
+moon version --all                                   # 确认 moonc >= 1.0.0-rc3
+moon update
+
+# 1) 可运行示例：mock 后端的恒等推理全流程
+moon run cmd/main --target native
+
+# 2) 完整测试：四后端 x 严格告警
+moon test --target all --warn-list +73 --deny-warn
+
+# 3) 工程门禁（与 CI 同款）
+moon fmt --check
+moon check --target all --warn-list +73 --deny-warn
+node scripts/check_consistency.mjs    # 版本/方法数/用例数/包数 与文档一致
+node scripts/check_docs.mjs           # 文档治理 DG1–DG12
+node scripts/check_licensing.mjs      # 许可合规 27 条
+node scripts/coverage.mjs             # 核心覆盖率，阈值 98%
+node scripts/mutation.mjs             # 变异得分，阈值 60%
+```
+
+期望结果：示例打印「CANN 会话已打开（mock 后端，设备 0）…执行成功」；四后端各 82/82 通过；全部门禁退出码 0。任一步失败即声明不成立，直接开 issue。
+
+**在线演示**（无需本地环境）：<https://walkzzz.github.io/cann.mbt/> —— 由 `pages.yml` 在 CI 里编译同一份 `playground.js`。
+
 ## 工程质量门禁
 
-严格四后端验证（零警告零错误），CI 按 OS × 后端矩阵执行：
+严格四后端验证（零警告零错误），CI 按 OS × 后端矩阵执行：push 上跑 ubuntu / windows × 四后端，macOS × 四后端由 `macos_matrix.yml` 周度 + 手动覆盖（账号侧 macOS runner 长期排队被平台取消，见 [CI/CD §6](docs/ci-cd.md)）：
 
 ```bash
 moon fmt    --check

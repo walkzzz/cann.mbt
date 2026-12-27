@@ -4,7 +4,21 @@
 
 ## [Unreleased]
 
-（暂无）
+### Fixed — CI（验收快照前的红叉）
+
+- **`check` 工作流每次 push 都红，红在 macOS**：连续三次运行（`51783438684` / `51551899326` / `51547953138`）各有 1–2 个 `macos-latest` 矩阵格被判 `cancelled`，且 `started_at` 到 `completed_at` 恰为 15 分钟、`runner_name` 为空、`steps` 为空——一个 runner 都没分到，是平台侧容量排队，不是测试超时，也不是代码差异（同一 run 里其它 macOS 格能跑绿）。保留在 push 上等于每次提交挂一个与代码无关的红叉。
+- **处置**：`stable_check.yml` 的 `test` 矩阵收紧为 `ubuntu-latest + windows-latest` × 四后端（16 轮），并加 `concurrency: check-${{ github.ref }}`（`cancel-in-progress`）与 `timeout-minutes: 30` 减少排队；macOS × 四后端（debug + `--release`）迁到新增的 `macos_matrix.yml`（周一定时 + `workflow_dispatch`，`timeout-minutes: 45`）。**覆盖能力不变**（仍是 3 OS × 4 后端 = 24 轮），只是 macOS 那 8 轮不再挡 push。
+- **判据**：同一 commit 上 ubuntu/windows 绿而 macOS 工作流「失败」→ 真问题（路径分隔符 / 换行 / locale / 文件锁）必修；只有「取消」且 `runner_name` 为空才记 CI 容量问题，登记于 `docs/ci-cd.md` §6.6。
+
+### Added — 文档（对齐验收指南的十项硬指标）
+
+- `README.md` 新增 **项目目标 / 非目标**、**环境要求**（`moonc` ≥ `1.0.0-rc3`）、**复现**三节：给出从 clone 到示例、四后端测试、六条门禁的完整命令序列与期望输出，明确「无昇腾硬件也可复现」。
+- `README.md` mooncakes 徽章由 `v0.1.1` 修正为 `v0.1.4`（与 `moon.mod` 及 registry 一致；此前是评审可见的版本不一致）。
+- `docs/ci-cd.md` 同步入口表（新增 macOS 矩阵行）、测试格子数（24 格 → push 16 轮 + 周度 8 轮）、§6 新增第 6 条 macOS 容量缺口与判据；`AGENTS.md` 的 CI 描述同步。
+
+### Note
+
+- 本轮无源码与接口变更（`moon info` 无漂移），故不升版本号，留在 `[Unreleased]`；`0.1.4` 仍是当前发布版本。
 
 ## [0.1.4] - 2026-12-24
 

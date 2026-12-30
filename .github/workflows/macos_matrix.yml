@@ -1,6 +1,6 @@
 name: macos-matrix
 
-# 为什么单独开一个工作流：macOS runner 在账号侧长期排队，实测连续四次运行里有 1–3 格在
+# 为什么单独开一个工作流：macOS runner 在账号侧长期排队，实测连续多次运行里排队格会在
 # `started_at + 15:00` 被判 `cancelled`，`runner_name` 为空——一个 runner 都没分到，不是测试超时。
 # 让它在每次 push 上跑，等于每次 push 都给仓库挂一个红叉，而那个红叉不含任何代码信息。
 # 所以把 macOS × 四后端的覆盖搬到这里：周度 + 手动，能力不减，push 门禁只留能稳定拿到 runner 的两家。
@@ -8,6 +8,9 @@ name: macos-matrix
 # 为什么是「一个 job 串行跑四后端」而不是 4 格矩阵：矩阵一次向平台要 4 台 macOS runner，
 # 拿不到的那几格会在 15:00 被取消，整个 run 因此变红（2026-12-28 `52255384357`：3 格取消、
 # 1 格拿到 runner 后 27 s 跑完全绿）。并发请求数从 4 降到 1，是这一侧唯一能自己控制的变量。
+#
+# 为什么留一个 `runner_label` 输入：`macos-latest` 拿不到机器时，换具体版本标签（`macos-15` /
+# `macos-13`）可能落在有容量的池子上。手动 dispatch 时带上标签即可试，不必为一格标签改一次文件。
 #
 # 判据（这条工作流红 = 真问题）：同一 commit 上 ubuntu / windows 已绿、而这里「失败」，
 # 说明是 macOS 侧的真实差异（路径分隔符、换行、locale、文件锁），必须修；
@@ -17,6 +20,12 @@ on:
   schedule:
     - cron: "23 1 * * 1"   # 每周一 01:23 UTC
   workflow_dispatch:
+    inputs:
+      runner_label:
+        description: "macOS runner 标签（默认 macos-latest；拿不到机器时试 macos-15 / macos-13）"
+        required: false
+        default: "macos-latest"
+        type: string
 
 concurrency:
   group: macos-matrix
@@ -26,8 +35,8 @@ concurrency:
 
 jobs:
   test:
-    name: test (macos-latest / 四后端串行)
-    runs-on: macos-latest
+    name: test (macos / 四后端串行)
+    runs-on: ${{ inputs.runner_label || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

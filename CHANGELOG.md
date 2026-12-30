@@ -15,6 +15,7 @@
 - 周度 cron 在 `166a6de` 上跑出 run `52255384357`：4 格里的 `wasm` / `wasm-gc` / `js` 三格 `started_at = 08:18:44` 之后整整 15:00 被判 `cancelled`（`runner_name` 空、步骤数 0），唯一拿到 runner 的 `native` 格 `08:23:47 → 08:24:14`（27 s）9 步全绿。判读：不是代码问题，是同一时刻向平台要 4 台 macOS runner 要不到——矩阵并发请求数是这一侧唯一能自己控制的变量。
 - **处置**：`macos_matrix.yml` 改为**一个 job 内串行**跑 `wasm / wasm-gc / js / native` × debug + `--release`（`set -euo pipefail` + 逐后端 `::group::`），请求数 4 → 1；`concurrency.cancel-in-progress` 改 `false`（手动 dispatch 撞上周度 cron 时取消排队轮次，同样会产出一个「取消」红叉）；跑完打印 `MACOS_MATRIX_OK`。**覆盖能力不变**（仍是 3 OS × 4 后端 = 24 轮）。代价：`set -e` 下前一个后端失败会中断后续后端，换来「红的必然是某一后端真红」。同步 `docs/ci-cd.md` §6.6 与 `AGENTS.md`。
 - `AGENTS.md` 工具链版本由过期的 `0.1.20261126` 更正为实测的 `0.1.20261218`（`moonc v1.0.0-rc3`）。
+- **被卡的是标签而不是并发数**：串行改造后以 `macos-latest` 手动 dispatch（run `52775351653`）仍 `14:58:04 → 15:13:06` 被取消、`runner_name` 空；同一内容换 `macos-15`（run `52778275511`）：15:24:08 拿到 runner、15:24:49 完成（41 s）、8 轮全绿。故给工作流加 `runner_label` 输入并把 cron 默认标签改为 `macos-15`（`workflow_dispatch` 时仍可换标签试）。
 
 ### Added — 文档（对齐验收指南的十项硬指标）
 

@@ -10,6 +10,12 @@
 - **处置**：`stable_check.yml` 的 `test` 矩阵收紧为 `ubuntu-latest + windows-latest` × 四后端（16 轮），并加 `concurrency: check-${{ github.ref }}`（`cancel-in-progress`）与 `timeout-minutes: 30` 减少排队；macOS × 四后端（debug + `--release`）迁到新增的 `macos_matrix.yml`（周一定时 + `workflow_dispatch`，`timeout-minutes: 45`）。**覆盖能力不变**（仍是 3 OS × 4 后端 = 24 轮），只是 macOS 那 8 轮不再挡 push。
 - **判据**：同一 commit 上 ubuntu/windows 绿而 macOS 工作流「失败」→ 真问题（路径分隔符 / 换行 / locale / 文件锁）必修；只有「取消」且 `runner_name` 为空才记 CI 容量问题，登记于 `docs/ci-cd.md` §6.6。
 
+### Fixed — CI（macOS 矩阵：4 格并发 → 单 job 串行）
+
+- 周度 cron 在 `166a6de` 上跑出 run `52255384357`：4 格里的 `wasm` / `wasm-gc` / `js` 三格 `started_at = 08:18:44` 之后整整 15:00 被判 `cancelled`（`runner_name` 空、步骤数 0），唯一拿到 runner 的 `native` 格 `08:23:47 → 08:24:14`（27 s）9 步全绿。判读：不是代码问题，是同一时刻向平台要 4 台 macOS runner 要不到——矩阵并发请求数是这一侧唯一能自己控制的变量。
+- **处置**：`macos_matrix.yml` 改为**一个 job 内串行**跑 `wasm / wasm-gc / js / native` × debug + `--release`（`set -euo pipefail` + 逐后端 `::group::`），请求数 4 → 1；`concurrency.cancel-in-progress` 改 `false`（手动 dispatch 撞上周度 cron 时取消排队轮次，同样会产出一个「取消」红叉）；跑完打印 `MACOS_MATRIX_OK`。**覆盖能力不变**（仍是 3 OS × 4 后端 = 24 轮）。代价：`set -e` 下前一个后端失败会中断后续后端，换来「红的必然是某一后端真红」。同步 `docs/ci-cd.md` §6.6 与 `AGENTS.md`。
+- `AGENTS.md` 工具链版本由过期的 `0.1.20261126` 更正为实测的 `0.1.20261218`（`moonc v1.0.0-rc3`）。
+
 ### Added — 文档（对齐验收指南的十项硬指标）
 
 - `README.md` 新增 **项目目标 / 非目标**、**环境要求**（`moonc` ≥ `1.0.0-rc3`）、**复现**三节：给出从 clone 到示例、四后端测试、六条门禁的完整命令序列与期望输出，明确「无昇腾硬件也可复现」。

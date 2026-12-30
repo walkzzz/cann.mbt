@@ -57,7 +57,7 @@ You can browse and install extra skills here:
 华为昇腾 CANN 的 MoonBit 绑定：AscendCL 设备/上下文/流/内存管理 + OM 模型加载与推理 + Mock 后端 + Tensor 工具。
 
 - 模块名：`walkzzz/cann`，版本 0.1.4，Apache-2.0 许可证
-- moon 工具链：0.1.20261126
+- moon 工具链：0.1.20261218（moonc v1.0.0-rc3）
 - 本机无 Ascend 硬件与 CANN toolkit：开发/测试用 `@mock.MockAclApi`（纯 MoonBit 恒等模型 + 错误注入）；`@acl.NativeAclApi` 供昇腾设备消费方使用（extern "C" 直连 libascendcl，仅 native 后端）
 
 ### 包结构（7 包 + docs + 2 个示例模块）
@@ -82,7 +82,7 @@ cann.mbt/        # 根包 — 文档入口（cann.mbt）
 
 依赖拓扑：core（零依赖）← mock / acl / tensor / runtime ← cmd/main / playground，线性无环。
 
-CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/文档治理/check/接口漂移/build/demo 冒烟/playground 产物语义/许可 + 告警态插桩覆盖率与状态向量 + test：ubuntu/windows × 4 后端矩阵 + consumer 示例（从 registry 取包编译并运行，验证发布物可被第三方消费））；`.github/workflows/macos_matrix.yml`（macOS × 4 后端，周度 + 手动，因账号侧 macOS runner 连续排队被平台取消）；`.github/workflows/pages.yml`（构建 playground.js、校验导出面与版本后部署 docs/ 到 GitHub Pages）。细节与已知缺口见 `docs/ci-cd.md`；本地钩子 `.githooks/pre-commit` 跑 fmt + check + 一致性 + 文档治理。
+CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/文档治理/check/接口漂移/build/demo 冒烟/playground 产物语义/许可 + 告警态插桩覆盖率与状态向量 + test：ubuntu/windows × 4 后端矩阵 + consumer 示例（从 registry 取包编译并运行，验证发布物可被第三方消费））；`.github/workflows/macos_matrix.yml`（macOS × 4 后端，周度 + 手动，**单 job 串行**——4 格矩阵一次要 4 台 macOS runner，拿不到的格子会被平台在 15:00 取消，见 `docs/ci-cd.md` §6.6）；`.github/workflows/pages.yml`（构建 playground.js、校验导出面与版本后部署 docs/ 到 GitHub Pages）。细节与已知缺口见 `docs/ci-cd.md`；本地钩子 `.githooks/pre-commit` 跑 fmt + check + 一致性 + 文档治理。
 
 ### playground 约定
 

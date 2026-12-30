@@ -8,7 +8,7 @@
 | 入口 | 文件 | 触发 | 作用 |
 |---|---|---|---|
 | 主门禁 | `.github/workflows/stable_check.yml` | push `main` / PR | 静态检查、接口漂移、构建、mock 冒烟、产物语义、ubuntu/windows × 4 后端测试 |
-| macOS 矩阵 | `.github/workflows/macos_matrix.yml` | 每周一 01:23 UTC + 手动 | macOS × 4 后端（debug + `--release`）；移出 push 门禁的理由见 §6.6 |
+| macOS 矩阵 | `.github/workflows/macos_matrix.yml` | 每周一 01:23 UTC + 手动 | macOS × 4 后端（debug + `--release`），**单 job 串行**；移出 push 门禁、以及从 4 格矩阵改为串行的理由见 §6.6 |
 | 页面部署 | `.github/workflows/pages.yml` | push `main`（docs/源码路径）或手动 | 构建 `playground.js` → 校验语义 → 部署 `docs/` 到 Pages |
 | 本地提交 | `.githooks/pre-commit` | `git commit` | `moon fmt --check` + `moon check --deny-warn` + 文档数字一致性 + 文档治理 DG1–DG12 |
 
@@ -34,7 +34,7 @@
 | `node scripts/coverage.mjs`（**仅本地**） | 核心口径覆盖率低于 98% | — |
 | `node scripts/mutation.mjs`（**仅本地**） | 变异得分 < 60%（断言有效性） | 约 31 s 编译 18 个变异体，放 CI 会拖长反馈（定律 1），故只做本地门禁 |
 
-`test` job：`ubuntu / windows` × `wasm / wasm-gc / js / native`，每格跑 debug 与 `--release` 两轮，共 16 轮，任一失败即红。macOS 的四后端覆盖在 `macos-matrix` 工作流里（周度 + 手动，共 8 轮）——**覆盖能力仍是 3 OS × 4 后端 = 24 轮，只是 macOS 那 8 轮不挂在 push 上**，理由见 §6.6：它拿不到 runner，红了也不含代码信息。
+`test` job：`ubuntu / windows` × `wasm / wasm-gc / js / native`，每格跑 debug 与 `--release` 两轮，共 16 轮，任一失败即红。macOS 的四后端覆盖在 `macos-matrix` 工作流里（周度 + 手动，一个 job 内串行跑 8 轮）——**覆盖能力仍是 3 OS × 4 后端 = 24 轮，只是 macOS 那 8 轮不挂在 push 上**，理由见 §6.6：它拿不到 runner，红了也不含代码信息。
 
 ## 3. 为什么这两条门禁不比字节
 
@@ -73,6 +73,8 @@ moon test --target native --warn-list +73 --deny-warn   # 其余三个后端逐�
 4. **分发产物版权归属（已收口，0.1.2）**：`docs/playground.js` 含 MoonBit core 的编译输出。已补根 `NOTICE`（含 core NOTICE 正文 11,834 B）、`docs/licenses/` 四件套、产物许可头（`scripts/license_banner.mjs`），并加 `scripts/check_licensing.mjs`（LIC1–LIC9 / 27 条）到 `quality` job 与 Pages 部署前。见 `THIRD_PARTY_NOTICES.md`。
 5. **`moon update` 仍在 CI 中**：模块零依赖，它只刷新 registry 索引；保留是为了兼容 setup action 的缓存行为，未做精简。
 6. **macOS runner 拿不到，且红叉不含信息（2026-12-27 处置）**：连续三次 push 的运行里，macOS 矩阵有 1–2 格在 `started_at + 15:00` 被判 `cancelled`，`runner_name` 为空——一个 runner 都没分到，不是测试超时，也不是代码差异：run `51783438684`（wasm-gc）、`51551899326`（wasm / js）、`51547953138`（native）。同一 run 里其它 macOS 格能跑绿，说明是平台容量排队而不是本仓库配置。**在 push 上保留它 = 每次提交都挂一个与代码无关的红叉**，久了只会把人训练成看红不看内容。处置：macOS 四后端移入 `macos_matrix.yml`（周度 + 手动，`timeout-minutes: 45`），push 门禁只留能稳定拿到 runner 的 ubuntu / windows；`stable_check.yml` 同时加 `concurrency.cancel-in-progress` 减少排队。**判据不变**：同一 commit 上 ubuntu/windows 绿而 macOS 工作流「失败」，仍是真问题（路径分隔符 / 换行 / locale / 文件锁），必须修；只有「取消」且 `runner_name` 为空才记容量问题。
+
+   **2026-12-28 追加处置（4 格矩阵 → 单 job 串行）**：周度 cron 在 `166a6de` 上跑出 run `52255384357`，4 格里的 `wasm` / `wasm-gc` / `js` 三格 `started_at = 08:18:44` 之后整整 15:00 被判 `cancelled`、`runner_name` 为空、步骤数为 0；唯一拿到 runner 的 `native` 格 `08:23:47 → 08:24:14`（27 s）9 个步骤全绿。即：**代码没问题，是同一时刻向平台要 4 台 macOS runner 要不到**。矩阵并发请求数是这一侧唯一能自己控制的变量，故改为一个 job 内 `for t in wasm wasm-gc js native` 串行跑 debug + `--release`（`set -euo pipefail`，逐后端 `::group::` 分段），请求数 4 → 1；同时把 `cancel-in-progress` 改成 `false`——手动 dispatch 撞上周度 cron 时，取消正在排队的那一轮同样会产出一个「取消」红叉，与本工作流的目的相反。跑完打印 `MACOS_MATRIX_OK`，便于在日志里一眼确认 8 轮都过了。代价是单 job 内的失败会让后面的后端不再执行（`set -e`），换来的是「红的必然是某一后端真红」，而不是「红的可能是没分到机器」。
 7. **度量脚本对平台差异的敏感性（已修一处，仍是风险面）**：`mutation.mjs` 的多行变异模式按 LF 书写，Windows 工作树为 CRLF（`core.autocrlf=true` 或编辑器写回）时会「匹配 0 次」并以 exit 2 中止——**看起来像环境噪声，实际是元度量静默失效**。已于 2026-12-24 加入换行归一化，并在脚本内注释成因。同类风险（路径分隔符、编码、locale）在新增度量脚本时须先自测 Windows 与 Linux 两侧。
 
 ## 7. 改数字时的操作顺序

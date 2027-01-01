@@ -190,9 +190,10 @@ node scripts/check_docs.mjs
 node scripts/check_licensing.mjs
 node scripts/coverage.mjs
 node scripts/mutation.mjs
+bash scripts/mtest_bootstrap.sh                      # 4) 仓库自举（可选）：mtest 驱动原生块并出报告
 ```
 
-期望：示例打印「CANN 会话已打开（mock 后端，设备 0）…执行成功」；四后端各 82/82 通过；门禁全部退出码 0。在线演示（无需本地环境）：<https://walkzzz.github.io/cann.mbt/>
+期望：示例打印「CANN 会话已打开（mock 后端，设备 0）…执行成功」；四后端各 82/82 通过；自举脚本报 82 条块 0 失败、末行 `MTEST_BOOTSTRAP_OK`；门禁全部退出码 0。在线演示（无需本地环境）：<https://walkzzz.github.io/cann.mbt/>
 
 ## 工程质量门禁
 
@@ -211,6 +212,7 @@ moon info   --target all
 - 核心覆盖率 537/545 = 98.5%（`node scripts/coverage.mjs`，阈值 98%）
 - 严格模式 `--warn-list +73 --deny-warn` 零警告零错误
 - `moon run cmd/main --target native` 恒等推理示例运行通过
+- 仓库自举：`bash scripts/mtest_bootstrap.sh` 用 `walkzzz/mtest`（mooncakes）驱动同一批原生 `test` 块，产出带 `file:line` 的 `summary.json` / `junit.xml`，末行 `gate: ALLOW`；块仍由 `moon test` 执行，mtest 只做编排与汇总（见 `docs/mtest-bootstrap.md`）
 - CI：push 上 ubuntu / windows × 四后端矩阵 + macOS × 四后端（`.github/workflows/macos_matrix.yml`，周度 + 手动）+ 接口漂移检查（`moon info` + `git diff --exit-code`）；另跑文档数字一致性、文档治理、许可与产物语义门禁
 - 在线演示（mock 恒等推理 / 错误注入 / 错误码查询 / DType 表）：<https://walkzzz.github.io/cann.mbt/>
 

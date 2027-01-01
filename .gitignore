@@ -5,3 +5,8 @@ target
 .mooncakes/
 .moonagent/
 .csiv/
+
+# mtest 仓库自举（scripts/mtest_bootstrap.sh）：报告产物、用例缓存、临时 runner 包
+.mtest_out/
+.mtest_cache/
+mtest_tmp/

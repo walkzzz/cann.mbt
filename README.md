@@ -180,9 +180,12 @@ node scripts/check_docs.mjs           # 文档治理 DG1–DG12
 node scripts/check_licensing.mjs      # 许可合规 27 条
 node scripts/coverage.mjs             # 核心覆盖率，阈值 98%
 node scripts/mutation.mjs             # 变异得分，阈值 60%
+
+# 4) 仓库自举（可选）：用 walkzzz/mtest 驱动同一批原生 test 块，出 summary.json / junit.xml
+bash scripts/mtest_bootstrap.sh       # 末行 MTEST_BOOTSTRAP_OK；82 条块、gate: ALLOW
 ```
 
-期望结果：示例打印「CANN 会话已打开（mock 后端，设备 0）…执行成功」；四后端各 82/82 通过；全部门禁退出码 0。任一步失败即声明不成立，直接开 issue。
+期望结果：示例打印「CANN 会话已打开（mock 后端，设备 0）…执行成功」；四后端各 82/82 通过；自举脚本报 82 条块 0 失败并打印 `MTEST_BOOTSTRAP_OK`；全部门禁退出码 0。任一步失败即声明不成立，直接开 issue。
 
 **在线演示**（无需本地环境）：<https://walkzzz.github.io/cann.mbt/> —— 由 `pages.yml` 在 CI 里编译同一份 `playground.js`。
 
@@ -205,6 +208,7 @@ moon info   --target all
 - 许可与分发：本仓库 Apache-2.0（`LICENSE`）；分发的 `docs/playground.js` 内含 `moonbitlang/core` 编译输出，按 §4(d) 随附 `NOTICE`（含 core NOTICE 正文）与站点内许可副本，产物首行由 `scripts/license_banner.mjs` 注入许可头；门禁 `node scripts/check_licensing.mjs`（LIC1–LIC9 / 27 条）
 - 版本状态：`0.1.4` 已发布至 mooncakes.io（`moon search cann` 验证；含 9 项缺陷修复 + 测试系统理论整改，见 `CHANGELOG.md`）
 - 文档数字门禁：`node scripts/check_consistency.mjs` 复算版本/方法数/用例数/包数，不一致即红
+- 仓库自举：`bash scripts/mtest_bootstrap.sh` 用 `walkzzz/mtest`（从 mooncakes 取发布版）驱动同一批原生块，产出带 `file:line` 的 `summary.json` 与 `junit.xml`，末行 `gate: ALLOW`；块的**权威判定**仍是 `moon test`，细节见 [docs/mtest-bootstrap.md](docs/mtest-bootstrap.md)
 - Pages 产物语义门禁：`node scripts/check_playground.mjs` 校验导出面与版本，过期产物不部署
 - `moon run cmd/main --target native` 恒等推理示例冒烟通过
 - GitHub Pages 演示页由 `pages.yml` 构建 `playground.js` 并部署；流水线细节见 [CI/CD 说明](docs/ci-cd.md)

@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Added — 仓库自举（测试由 walkzzz/mtest 驱动）
+
+- **`scripts/mtest_bootstrap.sh`**：一条命令把本模块的原生 `test "..."` 块交给 `walkzzz/mtest@0.8.1`（mooncakes）编排，产出 `.mtest_out/summary.json`（每条带 `file:line`）、`junit.xml` 与末行 `gate: ALLOW`；成功打印 `MTEST_BOOTSTRAP_OK`。本机实测 82 条块 0 失败、约 97 s。
+- **口径**：块**没有换 harness**——发现走 `moon test --outline`、执行走 `moon test <file> -i <index> --target native`，mtest 只做编排/过滤/汇总/门禁；因此结论与 `moon test --target native` 等价，多出来的是机器可读报告（边界见 `docs/known-gaps.md` CG-16）。
+- **`tools/mtest-cli/`**（独立模块，native-only）：把 registry 版 `walkzzz/mtest` 的 `cmd/cli` 包成可执行入口 `cann-mtest-cli`。单独成模块是为了不把 `mizchi/webdriver` / `hongweifei/lua` 这类传递依赖绑到根模块的四后端矩阵上。
+- **`mtest.toml`**：仓库级 mtest 配置（`[run]` 输出风格、`[policy]` 门禁档位）；块开关由脚本显式传 `--block-tests=on`。
+- 根 `moon.mod` 声明 `walkzzz/mtest@0.8.1`（唯一用途：mtest 在被测模块内生成临时 runner 包时需要能解析到它；本模块没有任何包 import 它）。
+- CI：`stable_check.yml` 新增 `mtest` job（ubuntu / 每次 push）跑同一命令并把 `.mtest_out/` 作为 artifact 上传；`quality` job 的语法门扩到 `bash -n scripts/mtest_bootstrap.sh`。
+- 文档：新增 `docs/mtest-bootstrap.md`（命令 / 三方分工 / 为什么依赖在根 moon.mod / 产物 / 边界）；`docs/known-gaps.md` 增 CG-16（原生块无机器可读全量报告）；`docs/README.md`、`README.md`、`README.mbt.md`、`AGENTS.md`、`docs/metrics.json` 同步。
+- `scripts/check_consistency.mjs`：遍历跳过名单加入 `.mtest_out` / `.mtest_cache` / `mtest_tmp`（同 `.mooncakes` 的旧账，防止用例数与包数被 mtest 产物污染）。
+
 ### Fixed — CI（验收快照前的红叉）
 
 - **`check` 工作流每次 push 都红，红在 macOS**：连续三次运行（`51783438684` / `51551899326` / `51547953138`）各有 1–2 个 `macos-latest` 矩阵格被判 `cancelled`，且 `started_at` 到 `completed_at` 恰为 15 分钟、`runner_name` 为空、`steps` 为空——一个 runner 都没分到，是平台侧容量排队，不是测试超时，也不是代码差异（同一 run 里其它 macOS 格能跑绿）。保留在 push 上等于每次提交挂一个与代码无关的红叉。

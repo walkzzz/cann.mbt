@@ -60,7 +60,7 @@ You can browse and install extra skills here:
 - moon 工具链：0.1.20261218（moonc v1.0.0-rc3）
 - 本机无 Ascend 硬件与 CANN toolkit：开发/测试用 `@mock.MockAclApi`（纯 MoonBit 恒等模型 + 错误注入）；`@acl.NativeAclApi` 供昇腾设备消费方使用（extern "C" 直连 libascendcl，仅 native 后端）
 
-### 包结构（7 包 + docs + 2 个示例模块）
+### 包结构（7 包 + docs + 2 个示例模块 + 1 个工具模块）
 
 ```
 cann.mbt/        # 根包 — 文档入口（cann.mbt）
@@ -76,13 +76,16 @@ cann.mbt/        # 根包 — 文档入口（cann.mbt）
 ├── examples/    # 两个**独立模块**（各有 moon.mod，不属于本模块的包；门禁脚本跳过其子树）
 │   ├── consumer/       # 第三方视角：moon.mod 里只写 walkzzz/cann@0.1.4，从 registry 取包跑 mock 全流程
 │   └── ascend-native/  # 真机冒烟：@acl.NativeAclApi + options("link":...) 链接 libascendcl，仅 native
+├── tools/
+│   └── mtest-cli/      # **独立模块**：把 registry 版 walkzzz/mtest 的 cmd/cli 包成可执行入口
+│                       #   （仅 native），供 scripts/mtest_bootstrap.sh 驱动原生 test 块
 └── docs/        # GitHub Pages 演示页（index.html + app.js + style.css + playground.js 产物入库）
                  #   与文档：TEST_REPORT / test-system-theory / known-gaps / ci-cd / metrics.json
 ```
 
 依赖拓扑：core（零依赖）← mock / acl / tensor / runtime ← cmd/main / playground，线性无环。
 
-CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/文档治理/check/接口漂移/build/demo 冒烟/playground 产物语义/许可 + 告警态插桩覆盖率与状态向量 + test：ubuntu/windows × 4 后端矩阵 + consumer 示例（从 registry 取包编译并运行，验证发布物可被第三方消费））；`.github/workflows/macos_matrix.yml`（macOS × 4 后端，周度 + 手动，**单 job 串行**——4 格矩阵一次要 4 台 macOS runner，拿不到的格子会被平台在 15:00 取消，见 `docs/ci-cd.md` §6.6）；`.github/workflows/pages.yml`（构建 playground.js、校验导出面与版本后部署 docs/ 到 GitHub Pages）。细节与已知缺口见 `docs/ci-cd.md`；本地钩子 `.githooks/pre-commit` 跑 fmt + check + 一致性 + 文档治理。
+CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/文档治理/check/接口漂移/build/demo 冒烟/playground 产物语义/许可 + 告警态插桩覆盖率与状态向量 + test：ubuntu/windows × 4 后端矩阵 + consumer 示例（从 registry 取包编译并运行，验证发布物可被第三方消费）+ mtest 自举（registry 取 walkzzz/mtest 驱动原生块，产出 summary.json / junit.xml））；`.github/workflows/macos_matrix.yml`（macOS × 4 后端，周度 + 手动，**单 job 串行**——4 格矩阵一次要 4 台 macOS runner，拿不到的格子会被平台在 15:00 取消，见 `docs/ci-cd.md` §6.6）；`.github/workflows/pages.yml`（构建 playground.js、校验导出面与版本后部署 docs/ 到 GitHub Pages）。细节与已知缺口见 `docs/ci-cd.md`；本地钩子 `.githooks/pre-commit` 跑 fmt + check + 一致性 + 文档治理。
 
 ### playground 约定
 
@@ -119,7 +122,7 @@ CI：`.github/workflows/stable_check.yml`（quality：fmt/文档数字一致性/
 | tensor | 6 | — |
 | playground | — | 3 |
 
-`examples/` 下两个模块是**独立模块**（各有 `moon.mod`）：`moon` 在根目录不会编译它们，`check_consistency.mjs` 也按「含 `moon.mod` 的子树不计入本模块包数、`.mooncakes` 依赖缓存不计入用例数」跳过——改这两个脚本的遍历逻辑时别把这条判据删掉，否则用例数会被重复计数（实测过：82 会被算成 164）。`examples/consumer` 跑 `moon update` 会拉 registry 包，`examples/ascend-native` 只在有 CANN 的机器上才能链接，CI 里对它只做 `moon check`（不链接）。真机取证流程见 `docs/hardware-smoke.md`。
+`examples/` 下两个模块是**独立模块**（各有 `moon.mod`）：`moon` 在根目录不会编译它们，`check_consistency.mjs` 也按「含 `moon.mod` 的子树不计入本模块包数、`.mooncakes` 依赖缓存不计入用例数」跳过——改这两个脚本的遍历逻辑时别把这条判据删掉，否则用例数会被重复计数（实测过：82 会被算成 164）。`tools/mtest-cli/` 同样按「含 `moon.mod` 的子树」跳过；`.mtest_out` / `.mtest_cache` / `mtest_tmp` 三个 mtest 产物目录也在遍历跳过名单里。`examples/consumer` 跑 `moon update` 会拉 registry 包，`examples/ascend-native` 只在有 CANN 的机器上才能链接，CI 里对它只做 `moon check`（不链接）。真机取证流程见 `docs/hardware-smoke.md`。
 
 mock 后端的观测接口（`live_*` / `init_calls` / `finalize_calls` / `set_fail_at` / `reset_call_count` / `calls` / `set_io_shape`）是**测试基础设施**，不要在生产路径使用；`aclrtMalloc` 以 `0xCD` 毒化模拟真机未初始化显存。新增 mock 语义时先问一句「这条路径在 mock 上可观测吗」，否则用例结构上就发现不了缺陷（`docs/test-audit-20261216.md` 的 CD-05..CD-09 全部源于此）。
 
@@ -134,7 +137,10 @@ node scripts/check_docs.mjs
 node scripts/coverage.mjs            # 核心 98.5%，阈值 98%
 node scripts/mutation.mjs            # 变异得分 MS = 100%，阈值 60%（仓库外临时副本，毫秒级复制 + 约 30 s 编译）
 node scripts/system_metrics.mjs --repeats 3   # 状态向量 S(t)，写 docs/metrics.json 前的实测口径
+bash scripts/mtest_bootstrap.sh      # 仓库自举：mtest 驱动原生块，出 .mtest_out/{summary.json,junit.xml}
 ```
+
+仓库自举（`docs/mtest-bootstrap.md`）：根 `moon.mod` 声明 `walkzzz/mtest@0.8.1` 是**测试期工具**（没有任何包 import 它；mtest 在模块内生成临时 runner 包时需要能解析到它），驱动入口放在**独立模块** `tools/mtest-cli/`（native-only，避免把 `mizchi/webdriver` 之类的传递依赖绑到四后端矩阵上）。块仍由 `moon test --outline` / `moon test <file> -i <index>` 执行，mtest 只做编排、过滤、汇总与 gate；块的权威判定仍是 `moon test --target all`（CG-16）。`--block-tests=on` 与 `-n` / `--forked` 不共存。
 
 注意：`acl` 包 `supported_targets = "native"`，其余包四后端全绿；Windows 下 PowerShell 运行 `moon` 命令判断成败用 `$LASTEXITCODE`（`2>&1` 会使 `$?` 为 false）。
 

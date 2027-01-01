@@ -80,7 +80,12 @@ function walk(dir, out = []) {
       name === "node_modules" ||
       // 依赖缓存：examples/consumer 跑 moon update 后会把 registry 上的包解到这里，
       // 其中的 *_test.mbt 不是本模块的用例，必须跳过（否则用例数被重复计数）
-      name === ".mooncakes"
+      name === ".mooncakes" ||
+      // mtest 仓库自举的产物与临时包：.mtest_out 是报告，mtest_tmp 是 mtest 在
+      // 模块内生成的临时 runner 包（含 moon.pkg/moon.mod），都不是本模块的用例
+      name === ".mtest_out" ||
+      name === ".mtest_cache" ||
+      name === "mtest_tmp"
     ) {
       continue;
     }
@@ -121,6 +126,7 @@ function countPackages(dir) {
   let n = 0;
   for (const name of readdirSync(dir)) {
     if (name === "_build" || name === "target" || name === ".git" || name === ".mooncakes") continue;
+    if (name === ".mtest_out" || name === ".mtest_cache" || name === "mtest_tmp") continue;
     const p = join(dir, name);
     if (!statSync(p).isDirectory()) continue;
     const entries = readdirSync(p);

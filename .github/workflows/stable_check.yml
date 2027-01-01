@@ -64,8 +64,10 @@ jobs:
           node scripts/check_licensing.mjs
           node scripts/license_banner.mjs --check docs/playground.js
 
-      - name: shell script syntax (hardware smoke harness)
-        run: bash -n scripts/hardware_smoke.sh
+      - name: shell script syntax (hardware smoke + mtest bootstrap)
+        run: |
+          bash -n scripts/hardware_smoke.sh
+          bash -n scripts/mtest_bootstrap.sh
 
       # 定律 4（门禁适配）：新增门禁先以告警态运行，采集 CI 命中率/误报后再转阻断。
       - name: native instrumentation coverage (core >= 98%, advisory)
@@ -140,3 +142,32 @@ jobs:
         run: |
           moon update
           moon check --target native --deny-warn
+
+  # 仓库自举：本模块的原生 `test "..."` 块由 walkzzz/mtest 驱动。
+  # 判据别写反：块的发现与执行仍走 moon 自己的 harness（`--block-tests=on` 时逐块
+  # `moon test <file> -i <index> --target native`），所以这一格与 `moon test --target native`
+  # 等价；mtest 多出来的是带 file:line 的 summary.json / junit.xml 与一条 gate 结论。
+  # 驱动入口是 tools/mtest-cli（独立模块，native-only），依赖从 mooncakes 取，不指向本地路径。
+  mtest:
+    name: mtest bootstrap (native blocks, registry)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: moon update (fetch walkzzz/mtest from registry)
+        run: moon update
+
+      - name: mtest bootstrap (block tests via walkzzz/mtest)
+        run: bash scripts/mtest_bootstrap.sh
+
+      - name: upload mtest reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mtest-reports
+          path: .mtest_out/
+          if-no-files-found: warn

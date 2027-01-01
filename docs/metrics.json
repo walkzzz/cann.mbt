@@ -39,7 +39,19 @@
     "check_playground.mjs": "展示页 5 导出与语义自检",
     "license_banner.mjs": "产物许可头",
     "mutation.mjs": "变异得分 MS >= 60%（18 个非等价变异体，理论 11.2）",
-    "system_metrics.mjs": "状态向量 S(t) 可观测硬约束（p / cΔ / t_fb / f / MS / 核心覆盖 / 许可）"
+    "system_metrics.mjs": "状态向量 S(t) 可观测硬约束（p / cΔ / t_fb / f / MS / 核心覆盖 / 许可）",
+    "mtest_bootstrap.sh": "仓库自举：walkzzz/mtest@0.8.1 驱动原生 test 块（块仍由 moon harness 执行）"
+  },
+  "mtest": {
+    "driver": "walkzzz/mtest@0.8.1（mooncakes）",
+    "command": "bash scripts/mtest_bootstrap.sh",
+    "blocksDriven": 82,
+    "result": "82 run, 0 failed, gate: ALLOW",
+    "measuredAt": "2027-01-01",
+    "environment": "Windows / moon 0.1.20261218 / moonc v1.0.0-rc3 / target native / 单进程串行",
+    "elapsedSec": 97,
+    "artifacts": [".mtest_out/summary.json", ".mtest_out/junit.xml", ".mtest_out/run.log"],
+    "authority": "块级权威判定仍是 moon test（四后端矩阵）；本项只是编排层与报告出口，见 docs/known-gaps.md CG-16"
   },
   "testSystem": {
     "theory": "测试系统理论 v1.2（2026-12-11）",

@@ -1,0 +1,18 @@
+# mtest 配置（仓库自举：见 docs/mtest-bootstrap.md）
+#
+# 原生 `test "..."` 块的收集开关不在配置文件里：由 scripts/mtest_bootstrap.sh 显式传
+# `--block-tests=on`。本仓库没有 `mtest_register` 注册包，块的发现与执行都由 moon 的
+# harness 完成（`moon test --outline` / `moon test <file> -i <index>`），mtest 只做编排、
+# 过滤、汇总与门禁口径。
+[run]
+verbose = false
+show_logs = false
+fail_fast = false
+tb = "short"
+reruns = 0
+
+[policy]
+warn_only = false
+stage = "block"
+min_health = 0.10
+min_change_coverage = 0.80

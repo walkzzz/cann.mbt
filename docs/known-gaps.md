@@ -161,3 +161,16 @@ README 与提案只写能力，不写这里未兑现的承诺；评审若发现�
 1. `system_metrics.mjs` 的分母与 `coverage.mjs` 的 `EXCLUDED` 同口径（脚本直接读取该清单，解析失败即 exit 1，不允许静默漂移），并同时打印「原始插桩口径」便于下钻；
 2. 变更只落在排除面时 cΔ 置 `null` 并写明原因，H 的 ĉ 沿用 `docs/metrics.json` 最近一次有效值、输出标注「沿用」，不把无数据填 0；
 3. 真正要验证发布提交的质量，看同轮的核心覆盖率、变异得分与四后端测试，而不是 cΔ。
+
+## CG-16 原生 `test` 块的结论只能取自 `moon test` 的退出码与文本输出
+
+**是什么**：`moon test` 当前没有机器可读的全量报告（JSON/XML 出口）。所以任何块级编排器——包括 `scripts/mtest_bootstrap.sh` 用的 mtest 0.8.1——只能：用 `moon test --outline` 拿到「包名 + file:line + index + 名称」，用 `moon test <file> -i <index> --target native` 逐块执行，结论靠退出码判定，失败正文靠解析文本。mtest 把这两步归一化后并进它自己的 `RunSummary`，但不重新实现 harness。
+
+**影响**：`summary.json` / `junit.xml` 里每条块的 `status` 与 `message` 是**二次归一化**的结果，不是 moon 的机读字段。因此：① 块级的「跳过」「参数化展开」等语义月亮侧没有表达，编排器看不到；② 失败详情若 moon 改了输出格式，解析端要先跟着改；③ 不能把这份报告当作 moon 官方口径去和第三方对账。
+
+**为什么不修**：本仓库不能改 `moon test` 的输出协议。若要自造一份机读报告，只能在块外面套自己的 runner —— 那等于换掉 harness，与本仓库「测试就是 `moon test`」的立场冲突，也会让 `moon test --target all` 与自举脚本的结论开始分叉（两套口径比一份文本更难核）。
+
+**缓解**：
+1. 自举脚本的判定口径固定写成「与 `moon test --target native` 等价」，多出来的只是报告与 gate 行，见 `mtest-bootstrap.md`；
+2. 块的**权威结论**永远看 `moon test --target all`（CI 的 `test` 矩阵四后端各跑一次，这是唯一进门禁的判定）；
+3. 报告差异以 `moon test` 原始输出为准，`run.log` 与 `summary.json` 一起留档，评审可对照。

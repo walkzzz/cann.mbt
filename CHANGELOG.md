@@ -12,6 +12,7 @@
 - **`mtest.toml`**：仓库级 mtest 配置（`[run]` 输出风格、`[policy]` 门禁档位）；块开关由脚本显式传 `--block-tests=on`。
 - 根 `moon.mod` 声明 `walkzzz/mtest@0.8.1`（唯一用途：mtest 在被测模块内生成临时 runner 包时需要能解析到它；本模块没有任何包 import 它）。
 - CI：`stable_check.yml` 新增 `mtest` job（ubuntu / 每次 push）跑同一命令并把 `.mtest_out/` 作为 artifact 上传；`quality` job 的语法门扩到 `bash -n scripts/mtest_bootstrap.sh`。
+- **连带修复**：`pages.yml` 补 `moon update`。根 `moon.mod` 一旦声明 registry 依赖，干净 runner 上 `moon build --target js --release playground` 会以 `Failed to resolve the module dependency graph`（退出码 255）失败——首次 push 后 run `53082005308` 就红在这一步，其余 job 不受影响。
 - 文档：新增 `docs/mtest-bootstrap.md`（命令 / 三方分工 / 为什么依赖在根 moon.mod / 产物 / 边界）；`docs/known-gaps.md` 增 CG-16（原生块无机器可读全量报告）；`docs/README.md`、`README.md`、`README.mbt.md`、`AGENTS.md`、`docs/metrics.json` 同步。
 - `scripts/check_consistency.mjs`：遍历跳过名单加入 `.mtest_out` / `.mtest_cache` / `mtest_tmp`（同 `.mooncakes` 的旧账，防止用例数与包数被 mtest 产物污染）。
 

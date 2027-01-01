@@ -42,6 +42,11 @@ jobs:
       - name: moon version
         run: moon version --all
 
+      # moon.mod 声明了测试期依赖 walkzzz/mtest，干净 runner 必须先同步 registry
+      # 索引，否则依赖图解析失败（Error: Failed to resolve the module dependency graph）
+      - name: moon update
+        run: moon update
+
       - name: Build playground (js)
         run: moon build --target js --release playground
 

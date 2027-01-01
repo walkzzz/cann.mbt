@@ -51,6 +51,15 @@
     "environment": "Windows / moon 0.1.20261218 / moonc v1.0.0-rc3 / target native / 单进程串行",
     "elapsedSec": 97,
     "artifacts": [".mtest_out/summary.json", ".mtest_out/junit.xml", ".mtest_out/run.log"],
+    "ci": {
+      "runId": 53082411315,
+      "job": "mtest bootstrap (native blocks, registry)",
+      "headSha": "96cd9ce",
+      "conclusion": "success",
+      "result": "82 run, 0 failed, gate: ALLOW",
+      "elapsedSec": 30,
+      "measuredAt": "2027-01-01"
+    },
     "authority": "块级权威判定仍是 moon test（四后端矩阵）；本项只是编排层与报告出口，见 docs/known-gaps.md CG-16"
   },
   "testSystem": {

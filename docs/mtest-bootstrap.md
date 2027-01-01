@@ -54,6 +54,8 @@ mtest 驱动块时会在**被测模块内**生成一个临时 runner 包（`mtes
 
 `stable_check.yml` 的 `mtest` job（ubuntu / 每次 push）跑同一条命令，失败即红并把 `.mtest_out/` 作为 artifact 上传。`quality` job 里另有 `bash -n scripts/mtest_bootstrap.sh` 做语法门。
 
+CI 实测（commit `96cd9ce`，run `53082411315`）：`mtest` job 30 s、`82 run, 0 failed`、`gate: ALLOW`。Linux 上每块子进程启动比 Windows 快，所以同一批块从本机约 75–97 s 降到 30 s。另外注意 `pages.yml` / `release.yml` 这类独立工作流也必须在 `moon build/test` 之前 `moon update`：根 `moon.mod` 一旦声明 registry 依赖，未同步索引的干净 runner 会以 `Failed to resolve the module dependency graph`（255）失败（首次 push 后的 Pages run `53082005308` 即此因）。
+
 ## 边界（诚实口径）
 
 1. **块的结论来自 moon 的退出码与文本输出**：`moon test` 目前没有机器可读的全量报告，失败消息是文本行，mtest 只做归一化；因此块级「为什么红」仍要回到 `moon test` 的输出。见 `known-gaps.md` 的 CG-16。
